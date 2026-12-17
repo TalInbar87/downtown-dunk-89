@@ -14,7 +14,9 @@
 | `src/net.js` | PeerJS wrapper: `hostMatch(code)` / `joinMatch(code)`. Peer id = `downtown-dunk-89-v1-<code>`. |
 | `src/render.js` | Canvas drawing (960x540 logical, pixelated). Read-only on state. |
 | `src/input.js` | Keyboard + touch stick + A/B/C buttons. |
-| `src/main.js` | Menus, roster editor, game loop, host/guest wiring, sound (WebAudio beeps). |
+| `src/main.js` | Menus, roster editor, game loop, host/guest wiring, sound (WebAudio beeps), mobile play mode. |
+| `scripts/png.mjs` | Dependency-free PNG writer and the pixel-art app icon. `npm run icons` regenerates `public/*.png`. |
+| `public/` | Web app manifest and icons, copied as-is by Vite (paths get the `/downtown-dunk-89/` base). |
 
 ## Online model
 - Host is authoritative: runs `step`, sends `{k:'st', s: snapshot}` every 50 ms.
@@ -30,8 +32,16 @@
 - Difficulty: `DIFF` table in `sim.js`, applied through `dm(G, p, kind)`. `cpu*` multipliers apply to teams with `humans[t] === false`, `hum*` to human teams. Online forces `medium` so both sides are equal.
 - Steal (`c` on defence, `reach()`): 0.8 s cooldown, range 4.2 ft for the dribbler, 3.5 ft for a pass in flight; a miss stuns the defender for 0.3 s. `a` on defence is jump/block only. AI steal range is 4.2 ft (just past the 3.6 ft cushion).
 
+## Mobile
+- `body.touch` is set in JS (coarse pointer, or touch points with no hover). All phone CSS keys off `body.touch.play`, not `@media (pointer:coarse)`, so tablets with keyboards still get it.
+- `body.play` is on while a game is running. Portrait: column layout with a "turn sideways" tip. Landscape: grid with stick left, A/B/C right, court sized from the remaining height.
+- Starting a game from a tap calls `requestFullscreen` + `screen.orientation.lock('landscape')` (Android only; failures are ignored). iPhone gets full screen through Add to Home Screen (`apple-mobile-web-app-capable`).
+- Local games pause on `visibilitychange`. Vibration only after `navigator.userActivation.hasBeenActive` (Chrome logs errors otherwise).
+- To test landscape in the browser pane: custom sizes don't emulate touch, so add the `touch` class by hand.
+
 ## Gotchas
 - In this sandbox npm can't write `~/.npm`: use `npm_config_cache="$TMPDIR/npm-cache"`.
+- The sandbox keeps `.git/config` read-only: create branches with `git switch --no-track -c`, push with `git -c credential.helper='!gh auth git-credential' push origin <branch>`.
 - The deny rules block writing `.env.example`; the project needs no env vars, so it is omitted.
 - ESLint flags the control-character regex in `protocol.js` on purpose; it is disabled on that line with a reason.
 - `tsc` sees `TEAMS` as a mixed array unless the JSDoc type on it stays.

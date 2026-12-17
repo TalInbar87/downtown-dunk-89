@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { createGame, step } from './sim.js';
-import { encodeSnapshot, applySnapshot, sanitizeInput, sanitizeRoster, validCode, makeCode } from './protocol.js';
+import { encodeSnapshot, applySnapshot, sanitizeInput, sanitizeRoster, validCode, makeCode, inviteUrl, parseInvite, inviteText } from './protocol.js';
 import { rosterFor } from './teams.js';
 
 describe('snapshot', () => {
@@ -79,5 +79,42 @@ describe('match codes', () => {
     expect(validCode('ab1')).toBe(false);
     expect(validCode('AB2C')).toBe(false);
     expect(validCode(null)).toBe(false);
+  });
+});
+
+describe('invite links', () => {
+  const BASE = 'https://talinbar87.github.io/downtown-dunk-89/';
+
+  it('builds a link with the match code', () => {
+    expect(inviteUrl(BASE, 'ab3d')).toBe(BASE + '?join=ab3d');
+  });
+
+  it('drops any existing query or hash from the page address', () => {
+    expect(inviteUrl(BASE + '?join=zzzz#x', 'ab3d')).toBe(BASE + '?join=ab3d');
+    expect(inviteUrl(BASE + 'index.html?v=2', 'ab3d')).toBe(BASE + 'index.html?join=ab3d');
+  });
+
+  it('refuses to build a link for an invalid code', () => {
+    expect(() => inviteUrl(BASE, 'AB')).toThrow();
+  });
+
+  it('reads the code back from a link, case-insensitively', () => {
+    expect(parseInvite(BASE + '?join=ab3d')).toBe('ab3d');
+    expect(parseInvite(BASE + '?join=AB3D')).toBe('ab3d');
+    expect(parseInvite(BASE + '?v=1&join=ab3d#top')).toBe('ab3d');
+  });
+
+  it('ignores links without a valid code', () => {
+    expect(parseInvite(BASE)).toBe(null);
+    expect(parseInvite(BASE + '?join=')).toBe(null);
+    expect(parseInvite(BASE + '?join=<script>')).toBe(null);
+    expect(parseInvite(BASE + '?join=ab1l')).toBe(null);
+    expect(parseInvite('not a url')).toBe(null);
+  });
+
+  it('writes a short invite message containing the link', () => {
+    const t = inviteText(BASE + '?join=ab3d', 'ab3d');
+    expect(t).toContain(BASE + '?join=ab3d');
+    expect(t).toContain('AB3D');
   });
 });

@@ -32,4 +32,8 @@ Open items:
 - Auto-pause on app switch / screen lock (vs computer), short vibration on steal/block/basket.
 - Not tested on a real phone yet, only in browser emulation.
 
+## 2026-12-17: invite link
+- Hosting a match shows an invite link (`?join=<code>`) with Copy, Share (Web Share API, phones) and WhatsApp buttons.
+- Opening the link fills the code, highlights Join and removes `?join` from the address bar. The guest still picks a team and taps Join.
+
 Migrations not yet run: none (no database).

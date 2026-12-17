@@ -23,6 +23,29 @@ export function makeCode() {
 }
 export const validCode = (c) => typeof c === 'string' && CODE_RE.test(c);
 
+/** Link that opens the game with the match code filled in. Any query or hash on the page address is dropped. */
+export function inviteUrl(pageUrl, code) {
+  if (!validCode(code)) throw new Error('invalid match code');
+  const u = new URL(pageUrl);
+  u.search = ''; u.hash = '';
+  u.searchParams.set('join', code);
+  return u.toString();
+}
+
+/** The match code from an invite link, or null if the link has none (or an invalid one). */
+export function parseInvite(href) {
+  try {
+    const c = new URL(href).searchParams.get('join');
+    const code = typeof c === 'string' ? c.trim().toLowerCase() : '';
+    return validCode(code) ? code : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Message sent along with the link (Share / WhatsApp). */
+export const inviteText = (url, code) => `Play me in Downtown Dunk '89! Match code ${code.toUpperCase()}: ${url}`;
+
 export function sanitizeInput(raw) {
   const r = raw && typeof raw === 'object' ? raw : {};
   const ctr = (v) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(0, Math.floor(v)) : 0);

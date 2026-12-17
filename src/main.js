@@ -1,7 +1,7 @@
 import './style.css';
 import { createGame, step, act, setInput, togglePause, DIFFS } from './sim.js';
 import { TEAMS, POS, rosterFor, NAME_MAX } from './teams.js';
-import { encodeSnapshot, applySnapshot, sanitizeInput, sanitizeRoster, makeCode, validCode, cleanName } from './protocol.js';
+import { encodeSnapshot, applySnapshot, sanitizeInput, sanitizeRoster, makeCode, validCode, cleanName, inviteUrl, parseInvite, inviteText } from './protocol.js';
 import { createRenderer } from './render.js';
 import { createInput } from './input.js';
 import { hostMatch, joinMatch } from './net.js';
@@ -116,7 +116,7 @@ function toMenu() {
   leaveFull();
   G = createGame({ humans: [false, false], tids: [myT, opT] });
   $('setup').hidden = false; $('ovOver').hidden = true; $('ovPause').hidden = true;
-  $('codeOut').hidden = true; $('cancelB').hidden = true;
+  $('codeOut').hidden = true; $('cancelB').hidden = true; $('invite').hidden = true;
   setOnlineBusy(false);
 }
 
@@ -146,9 +146,10 @@ function host() {
   net = hostMatch(code, {
     onReady: () => {
       $('codeOut').hidden = false; $('codeOut').textContent = code.toUpperCase();
-      status('Send this code to your opponent. The game starts when they join.');
+      showInvite(code);
+      status('Send the invite link (or the code) to your opponent. The game starts when they join.');
     },
-    onGuest: () => status('Opponent connected. Tipping off…'),
+    onGuest: () => { $('invite').hidden = true; status('Opponent connected. Tipping off…'); },
     onData: (d) => hostData(d),
     onLeft: () => {
       if (mode === 'host') { G.humans[1] = false; G.ctrl[1] = -1; G.diff = diff; G.msg = 'OPPONENT LEFT'; G.msgT = 2; }
@@ -156,9 +157,40 @@ function host() {
     },
     onError: (t) => {
       if (t === 'unavailable-id') { net?.close(); host(); return; }
-      status(errText(t)); setOnlineBusy(false); $('codeOut').hidden = true;
+      status(errText(t)); setOnlineBusy(false); $('codeOut').hidden = true; $('invite').hidden = true;
     },
   });
+}
+
+// ---------- invite link ----------
+function showInvite(code) {
+  const url = inviteUrl(location.href, code), text = inviteText(url, code);
+  $('inviteUrl').value = url;
+  $('waB').href = 'https://wa.me/?text=' + encodeURIComponent(text);
+  $('shareB').hidden = !navigator.share;
+  $('shareB').onclick = () => navigator.share({ title: "Downtown Dunk '89", text, url }).catch(() => {});
+  $('copyB').textContent = 'Copy link';
+  $('invite').hidden = false;
+}
+async function copyInvite() {
+  const box = $('inviteUrl');
+  let ok = false;
+  try { await navigator.clipboard.writeText(box.value); ok = true; } catch {
+    box.select();
+    try { ok = document.execCommand('copy'); } catch { /* not supported */ }
+  }
+  $('copyB').textContent = ok ? 'Copied!' : 'Select & copy';
+  if (!ok) box.select();
+}
+/** Opened from an invite link: fill in the code and point the player at Join. */
+function acceptInvite() {
+  const code = parseInvite(location.href);
+  if (!code) return;
+  history.replaceState(null, '', location.pathname); // a refresh or later match should not re-use the code
+  $('code').value = code.toUpperCase();
+  $('joinB').classList.add('joinme');
+  status(`You're invited to match ${code.toUpperCase()}. Pick your team above, then tap Join.`);
+  $('joinB').scrollIntoView({ block: 'center' });
 }
 
 function hostData(d) {
@@ -190,6 +222,7 @@ function join() {
   audio();
   const code = $('code').value.trim().toLowerCase();
   if (!validCode(code)) { status('A match code is 4 letters or digits.'); return; }
+  $('joinB').classList.remove('joinme');
   setOnlineBusy(true);
   status('Looking for the match…');
   for (const k in gcnt) gcnt[k] = 0;
@@ -289,6 +322,8 @@ document.querySelectorAll('#diffs button').forEach((/** @type {HTMLElement} */ b
 $('rReset').addEventListener('click', () => { delete saved[TEAMS[myT].id]; store.set('dd89-rosters', saved); renderRoster(); });
 $('play').addEventListener('click', startLocal);
 $('hostB').addEventListener('click', host);
+$('copyB').addEventListener('click', copyInvite);
+$('inviteUrl').addEventListener('focus', (e) => /** @type {HTMLInputElement} */ (e.target).select());
 $('joinB').addEventListener('click', join);
 $('code').addEventListener('keydown', (e) => { if (e.key === 'Enter') join(); });
 $('cancelB').addEventListener('click', () => { toMenu(); status(''); });
@@ -397,3 +432,5 @@ function frame(ts) {
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
+
+acceptInvite();

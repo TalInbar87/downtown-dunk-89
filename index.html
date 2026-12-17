@@ -51,7 +51,7 @@
     <p class="hint mob">On a phone: add this page to your Home Screen (Share, then Add to Home Screen) to play full screen like an app.</p>
     <div class="online">
       <h2>Online, head to head</h2>
-      <p class="hint">One player hosts and gets a code; the other types it in. The host plays left-to-right, the guest right-to-left. Each player brings their own team. Online matches always play on Medium.</p>
+      <p class="hint">One player hosts and sends the invite link (or the code); the other opens the link, or types the code in. The host plays left-to-right, the guest right-to-left. Each player brings their own team. Online matches always play on Medium.</p>
       <div class="row">
         <button type="button" id="hostB">Host a match</button>
         <span class="or">or</span>
@@ -60,6 +60,15 @@
         <button type="button" id="cancelB" hidden>Cancel</button>
       </div>
       <p id="codeOut" class="codebig" hidden></p>
+      <div id="invite" class="invite" hidden>
+        <label for="inviteUrl">Invite link</label>
+        <div class="row">
+          <input id="inviteUrl" readonly aria-label="Invite link">
+          <button type="button" id="copyB">Copy link</button>
+          <button type="button" id="shareB" hidden>Share…</button>
+          <a id="waB" class="btn wa" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+        </div>
+      </div>
       <p id="stat" class="stat" aria-live="polite"></p>
     </div>
   </section>

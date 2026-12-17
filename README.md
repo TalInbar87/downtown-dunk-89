@@ -17,7 +17,7 @@ Touch screens get a stick and A/B/C buttons. On a phone the game goes full scree
 Difficulty (Easy / Medium / Hard) changes the computer's shooting, steals, blocks, reaction time and speed, and on Easy/Hard also helps or hinders your own shots and steals. Online matches always play on Medium.
 
 ## Online
-One player clicks **Host a match** and shares the 4-character code; the other types it and clicks **Join**. The browsers connect directly (WebRTC); the public PeerJS service only introduces them.
+One player clicks **Host a match** and sends the invite link (Copy link, Share, or WhatsApp) or the 4-character code. The other opens the link, which fills in the code, picks a team and clicks **Join**. The browsers connect directly (WebRTC); the public PeerJS service only introduces them.
 
 ## Develop
 ```bash

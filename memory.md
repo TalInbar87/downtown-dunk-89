@@ -32,4 +32,12 @@ Open items:
 - Auto-pause on app switch / screen lock (vs computer), short vibration on steal/block/basket.
 - Not tested on a real phone yet, only in browser emulation.
 
+## 2026-12-17: invite link
+- Hosting a match shows an invite link (`?join=<code>`) with Copy, Share (Web Share API, phones) and WhatsApp buttons.
+- Opening the link fills the code, highlights Join and removes `?join` from the address bar. The guest still picks a team and taps Join.
+
+## 2026-12-17: rotate prompt + full-screen panels
+- Phones held upright get a full-screen "Rotate your phone" panel when a game starts; a game vs the computer is held until the phone turns (or "Play upright anyway"). Online games keep running behind it.
+- On phones, pause and game over are solid full-screen panels instead of a dimmed layer over the court. Pause now shows the score and a "Quit to menu" button (desktop too).
+
 Migrations not yet run: none (no database).

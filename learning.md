@@ -32,6 +32,10 @@
 - Difficulty: `DIFF` table in `sim.js`, applied through `dm(G, p, kind)`. `cpu*` multipliers apply to teams with `humans[t] === false`, `hum*` to human teams. Online forces `medium` so both sides are equal.
 - Steal (`c` on defence, `reach()`): 0.8 s cooldown, range 4.2 ft for the dribbler, 3.5 ft for a pass in flight; a miss stuns the defender for 0.3 s. `a` on defence is jump/block only. AI steal range is 4.2 ft (just past the 3.6 ft cushion).
 
+## Invite links
+- `inviteUrl` / `parseInvite` / `inviteText` in `src/protocol.js` (tested). The code in the link is untrusted: `parseInvite` only accepts a valid 4-character code.
+- Auto-join is deliberately not automatic: the guest taps Join, so they can pick a team first.
+
 ## Mobile
 - `body.touch` is set in JS (coarse pointer, or touch points with no hover). All phone CSS keys off `body.touch.play`, not `@media (pointer:coarse)`, so tablets with keyboards still get it.
 - `body.play` is on while a game is running. Portrait: column layout with a "turn sideways" tip. Landscape: grid with stick left, A/B/C right, court sized from the remaining height.

@@ -13,12 +13,26 @@ const cl = (v, a, b) => Math.max(a, Math.min(b, v));
 const SPOTS = [[22, 25], [18, 8], [18, 42], [7, 12], [6, 37]];
 const BODY = 2.0; // players can't get closer than this (feet)
 
+export const DIFFS = ['easy', 'medium', 'hard'];
+// Multipliers for the computer's team (cpu*) and for human-controlled teams (hum*).
+const DIFF = {
+  easy: { cpuShot: 0.8, humShot: 1.12, cpuSteal: 0.45, humSteal: 1.4, cpuReact: 0.65, cpuSpeed: 0.94, cpuBlock: 0.6 },
+  medium: { cpuShot: 1, humShot: 1, cpuSteal: 1, humSteal: 1, cpuReact: 1, cpuSpeed: 1, cpuBlock: 1 },
+  hard: { cpuShot: 1.15, humShot: 0.9, cpuSteal: 1.7, humSteal: 0.75, cpuReact: 1.45, cpuSpeed: 1.05, cpuBlock: 1.35 },
+};
+/** Difficulty multiplier for player p: kind is 'Shot' | 'Steal' | 'React' | 'Speed' | 'Block'. */
+const dm = (G, p, kind) => {
+  const D = DIFF[G.diff], cpu = !G.humans[p.t];
+  return cpu ? D['cpu' + kind] : D['hum' + kind] ?? 1;
+};
+
 /**
- * @param {{tids?: number[], rosters?: any[], len?: number, humans?: boolean[], rng?: () => number}} [o]
+ * @param {{tids?: number[], rosters?: any[], len?: number, humans?: boolean[], diff?: string, rng?: () => number}} [o]
  */
 export function createGame(o = {}) {
   const tids = o.tids || [0, 1];
   const len = o.len || 120;
+  const diff = DIFFS.includes(o.diff) ? o.diff : 'medium';
   const humans = o.humans || [true, false];
   const ro = o.rosters || [rosterFor(tids[0], {}), rosterFor(tids[1], {})];
   const P = [];
@@ -28,14 +42,14 @@ export function createGame(o = {}) {
       P.push({
         t, i, n: r.n, num: r.num, v: r.v, s: r.s, d: r.d, h: r.h,
         x: 0, y: 0, z: 0, vz: 0, v0: 12, face: 1, ph: 0, mv: 0,
-        cd: 0, cdC: 0, dec: 0, air: false, shoot: false, dunk: false, jt: 0, rel: 0,
+        cd: 0, cdC: 0, stealCd: 0, dec: 0, air: false, shoot: false, dunk: false, jt: 0, rel: 0,
         drive: 0, burst: 0, bx: 0, by: 0, stun: 0, gx: 0, gy: 0, cutT: 0, nc: 3 + i * 1.3, tx: 0, ty: 0,
       });
     }
   const G = {
     P,
     B: { st: 'held', o: null, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, f: null, tx: 0, ty: 0, tz: 0 },
-    tids: [...tids], rosters: ro, sc: [0, 0], q: 1, len, clock: len, shot: 24, poss: -1,
+    tids: [...tids], rosters: ro, diff, sc: [0, 0], q: 1, len, clock: len, shot: 24, poss: -1,
     ctrl: [-1, -1], humans: [...humans], inputs: [{ x: 0, y: 0 }, { x: 0, y: 0 }],
     mode: 'live', prev: 'live', msg: '', msgT: 0, deadT: 0, after: null, cheer: 0, T: 0,
     events: [], rng: o.rng || Math.random,
@@ -44,7 +58,7 @@ export function createGame(o = {}) {
   return G;
 }
 
-const speed = (p) => 12 + p.v * 0.35;
+const speed = (G, p) => (12 + p.v * 0.35) * dm(G, p, 'Speed');
 const nearOpp = (G, p) => {
   let m = 99;
   for (const o of G.P) if (o.t !== p.t) m = Math.min(m, hyp(o.x - p.x, o.y - p.y));
@@ -123,7 +137,7 @@ function release(G, p) {
   const a = atk(p.t), dir = a > 47 ? 1 : -1, d = hyp(a - p.x, RY - p.y);
   const ap = p.v0 / GRAV, q = Math.max(0, 1 - Math.abs(p.jt - ap) / ap), c = nearOpp(G, p);
   for (const o of G.P)
-    if (o.t !== p.t && o.air && o.z > 0.6 && hyp(o.x - p.x, o.y - p.y) < 4 && R() < (p.dunk ? 0.1 : 0.18) + o.h * 0.03) {
+    if (o.t !== p.t && o.air && o.z > 0.6 && hyp(o.x - p.x, o.y - p.y) < 4 && R() < ((p.dunk ? 0.1 : 0.18) + o.h * 0.03) * dm(G, o, 'Block')) {
       Object.assign(B, { st: 'loose', o: null, x: p.x, y: p.y, z: p.z + 8, vx: -dir * (8 + R() * 8), vy: (R() - 0.5) * 14, vz: 3 });
       p.dunk = false; say(G, 'BLOCKED!'); G.events.push('block');
       return;
@@ -134,7 +148,7 @@ function release(G, p) {
     pct *= (0.5 + 0.65 * q) * (0.8 + p.s * 0.035);
     if (d > 22 && p.s < 5) pct *= 0.75;
   }
-  pct = Math.min(0.96, pct);
+  pct = Math.min(0.96, pct * dm(G, p, 'Shot'));
   const make = R() < pct, pts = d > 23.75 ? 3 : 2;
   B.st = 'shot'; B.o = null;
   B.f = {
@@ -151,7 +165,7 @@ function passTo(G, p, m) {
     if (o.t === p.t) continue;
     const vx = m.x - p.x, vy = m.y - p.y, L2 = vx * vx + vy * vy || 1;
     const s = cl(((o.x - p.x) * vx + (o.y - p.y) * vy) / L2, 0, 1);
-    if (hyp(p.x + vx * s - o.x, p.y + vy * s - o.y) < 2.2 && s > 0.15 && G.rng() < 0.4) { tgt = o; break; }
+    if (hyp(p.x + vx * s - o.x, p.y + vy * s - o.y) < 2.2 && s > 0.15 && G.rng() < Math.min(0.9, 0.4 * dm(G, o, 'Steal'))) { tgt = o; break; }
   }
   Object.assign(G.B, { st: 'pass', o: null, f: { tgt, from: p }, x: p.x + p.face, y: p.y, z: 5 });
   G.events.push('pass');
@@ -170,6 +184,24 @@ function bestMate(G, p) {
 }
 
 function steal(G, p) { say(G, 'STEAL!'); G.events.push('steal'); give(G, p); }
+
+/** A human defender reaches for the ball: the dribbler's, or a pass flying close by. */
+function reach(G, p) {
+  if (p.air || p.stealCd > 0) return;
+  p.stealCd = 0.8;
+  G.events.push('reach');
+  const B = G.B, R = G.rng, mul = dm(G, p, 'Steal');
+  if (B.st === 'pass' && B.f.from.t !== p.t && hyp(B.x - p.x, B.y - p.y) < 3.5 && R() < Math.min(0.9, 0.5 * mul)) {
+    say(G, 'PICKED OFF!'); G.events.push('steal'); give(G, p);
+    return;
+  }
+  const h = B.o;
+  if (B.st === 'held' && h && h.t !== p.t && !h.air && hyp(p.x - h.x, p.y - h.y) < 4.2) {
+    const ch = (0.22 + p.d * 0.025 - (h.v - 5) * 0.015) * mul;
+    if (R() < Math.min(0.85, ch)) { steal(G, p); return; }
+  }
+  p.stun = 0.3; // a missed reach leaves the defender off balance
+}
 
 function crossover(G, p, dx, dy) {
   if (p.cdC > 0 || p.air) return;
@@ -194,8 +226,6 @@ export function act(G, t, k) {
     if (B.o === p) { startShot(G, p); return; }
     if (p.air) return;
     p.air = true; p.v0 = 12 + p.h * 0.2; p.vz = p.v0;
-    const h = B.o;
-    if (h && h.t !== p.t && !h.air && hyp(p.x - h.x, p.y - h.y) < 3.5 && G.rng() < 0.18 + p.d * 0.02) steal(G, p);
   } else if (k === 'au') {
     if (p.shoot && !p.dunk) release(G, p);
   } else if (k === 'b') {
@@ -215,12 +245,13 @@ export function act(G, t, k) {
     }
   } else if (k === 'c') {
     if (B.o === p) crossover(G, p, G.inputs[t].x, G.inputs[t].y);
+    else if (G.poss !== t || B.st === 'pass') reach(G, p);
   }
 }
 
-function move(p, dx, dy, sp, dt) {
+function move(G, p, dx, dy, sp, dt) {
   if (p.air) return;
-  if (p.burst > 0) { dx = p.bx; dy = p.by; sp = speed(p) * 1.6; }
+  if (p.burst > 0) { dx = p.bx; dy = p.by; sp = speed(G, p) * 1.6; }
   const m = hyp(dx, dy);
   if (!m) return;
   if (p.stun > 0) sp *= 0.3;
@@ -232,7 +263,7 @@ function move(p, dx, dy, sp, dt) {
 function moveTo(G, p, tx, ty, sp, dt) {
   let dx = tx - p.x, dy = ty - p.y;
   const d = hyp(dx, dy);
-  if (p.burst > 0) { move(p, 0, 0, sp, dt); return; }
+  if (p.burst > 0) { move(G, p, 0, 0, sp, dt); return; }
   if (d < 0.4) return;
   dx /= d; dy /= d;
   let ax = 0, ay = 0;
@@ -246,7 +277,7 @@ function moveTo(G, p, tx, ty, sp, dt) {
     const w = ((3.5 - qd) / 3.5) * ahead * 1.6;
     ax += -dy * side * w; ay += dx * side * w;
   }
-  move(p, dx + ax, dy + ay, Math.min(sp, d / dt), dt);
+  move(G, p, dx + ax, dy + ay, Math.min(sp, d / dt), dt);
 }
 
 function spotOf(G, p) {
@@ -264,7 +295,7 @@ function aiHandler(G, p, dt) {
   let tx, ty;
   if (p.drive > 0) { tx = a - dir * 2.5; ty = RY + (p.y > RY ? 2 : -2); }
   else { const [sx, sy] = SPOTS[p.i]; tx = a - dir * Math.max(14, sx * 0.9); ty = p.i === 0 ? RY + Math.sin(G.T * 0.9) * 8 : sy; }
-  moveTo(G, p, tx, ty, speed(p) * 0.92, dt);
+  moveTo(G, p, tx, ty, speed(G, p) * 0.92, dt);
   if (!p.mv) p.face = dir;
   if (p.dec > 0) return;
   p.dec = 0.3 + R() * 0.35;
@@ -285,18 +316,18 @@ function aiDefend(G, p, dt) {
   let tx = man.x + (dx / d) * off, ty = man.y + (dy / d) * off;
   if (!onBall && B.o && B.o.t === man.t) { tx += (B.o.x - tx) * 0.25; ty += (B.o.y - ty) * 0.25; }
   // Defenders react with a delay: they chase a lagging estimate of where they should be.
-  const k = Math.min(1, dt * (2.2 + p.d * 0.25));
+  const k = Math.min(1, dt * (2.2 + p.d * 0.25) * dm(G, p, 'React'));
   p.gx += (tx - p.gx) * k; p.gy += (ty - p.gy) * k;
-  moveTo(G, p, p.gx, p.gy, speed(p), dt);
+  moveTo(G, p, p.gx, p.gy, speed(G, p), dt);
   if (!p.mv) p.face = Math.sign(man.x - p.x) || 1;
-  const dm = hyp(p.x - man.x, p.y - man.y);
-  if (onBall && !man.air && dm < 3.4 && p.cd <= 0 && p.stun <= 0) {
+  const dmn = hyp(p.x - man.x, p.y - man.y);
+  if (onBall && !man.air && dmn < 4.2 && p.cd <= 0 && p.stun <= 0) {
     p.cd = 1.2;
-    if (R() < 0.04 + p.d * 0.008) steal(G, p);
+    if (R() < (0.04 + p.d * 0.008) * dm(G, p, 'Steal')) steal(G, p);
   }
-  if (man.shoot && dm < 5 && !p.air && p.cd <= 0 && p.stun <= 0) {
+  if (man.shoot && dmn < 5 && !p.air && p.cd <= 0 && p.stun <= 0) {
     p.cd = 1.5;
-    if (R() < 0.4 + p.h * 0.03) { p.air = true; p.v0 = 12 + p.h * 0.2; p.vz = p.v0; }
+    if (R() < (0.4 + p.h * 0.03) * dm(G, p, 'Block')) { p.air = true; p.v0 = 12 + p.h * 0.2; p.vz = p.v0; }
   }
 }
 
@@ -310,18 +341,18 @@ function ai(G, dt) {
         .slice(0, 2).forEach((p) => chase.add(p));
   G.P.forEach((p, k) => {
     if (k === G.ctrl[0] || k === G.ctrl[1]) return;
-    if (B.st === 'loose') { if (chase.has(p)) moveTo(G, p, B.x, B.y, speed(p) + 1, dt); return; }
+    if (B.st === 'loose') { if (chase.has(p)) moveTo(G, p, B.x, B.y, speed(G, p) + 1, dt); return; }
     if (B.st === 'shot') {
       if (p.shoot || p.dunk) return;
       const r = atk(B.f.team), kk = p.t === B.f.team ? 9 : 5, d = hyp(p.x - r, p.y - RY) || 1;
-      moveTo(G, p, r + ((p.x - r) / d) * kk, RY + ((p.y - RY) / d) * kk, speed(p), dt);
+      moveTo(G, p, r + ((p.x - r) / d) * kk, RY + ((p.y - RY) / d) * kk, speed(G, p), dt);
       return;
     }
     if (B.st === 'drop') return;
     if (p.t === G.poss) {
       if (p === B.o) aiHandler(G, p, dt);
       else if (B.st === 'pass' && B.f.tgt === p) moveTo(G, p, B.x, B.y, 6, dt);
-      else { const [x, y] = spotOf(G, p); moveTo(G, p, x, y, speed(p), dt); }
+      else { const [x, y] = spotOf(G, p); moveTo(G, p, x, y, speed(G, p), dt); }
     } else aiDefend(G, p, dt);
   });
 }
@@ -330,14 +361,14 @@ function human(G, dt) {
   for (const t of [0, 1]) {
     if (!G.humans[t] || G.ctrl[t] < 0) continue;
     const p = G.P[G.ctrl[t]], { x, y } = G.inputs[t];
-    move(p, x, y, speed(p) * (G.B.o === p ? 0.92 : 1.05), dt);
+    move(G, p, x, y, speed(G, p) * (G.B.o === p ? 0.92 : 1.05), dt);
     p.gx = p.x; p.gy = p.y;
   }
 }
 
 function timers(G, dt) {
   for (const p of G.P) {
-    p.cd -= dt; p.cdC -= dt; p.dec -= dt; p.drive -= dt;
+    p.cd -= dt; p.cdC -= dt; p.stealCd -= dt; p.dec -= dt; p.drive -= dt;
     if (p.burst > 0) p.burst -= dt;
     if (p.stun > 0) p.stun -= dt;
     if (p.cutT > 0) p.cutT -= dt;

@@ -25,6 +25,14 @@
         <button type="button" data-l="300">5 min</button>
       </div>
     </div>
+    <div class="pick"><h2>Difficulty</h2>
+      <div class="row" id="diffs">
+        <button type="button" data-d="easy">Easy</button>
+        <button type="button" data-d="medium">Medium</button>
+        <button type="button" data-d="hard">Hard</button>
+      </div>
+      <p class="hint" id="diffHint"></p>
+    </div>
     <details id="rost">
       <summary>Edit roster: <span id="rostTeam"></span></summary>
       <p class="hint">Names and numbers are saved in this browser and shown to your opponent online. Ratings stay fixed.</p>
@@ -34,7 +42,7 @@
     <div class="row start"><button type="button" class="go" id="play">Play vs computer</button></div>
     <div class="online">
       <h2>Online, head to head</h2>
-      <p class="hint">One player hosts and gets a code; the other types it in. The host plays left-to-right, the guest right-to-left. Each player brings their own team.</p>
+      <p class="hint">One player hosts and gets a code; the other types it in. The host plays left-to-right, the guest right-to-left. Each player brings their own team. Online matches always play on Medium.</p>
       <div class="row">
         <button type="button" id="hostB">Host a match</button>
         <span class="or">or</span>
@@ -75,9 +83,9 @@
     <h2>Controls</h2>
     <div class="keys">
       <div><b>Move</b><span>Arrow keys or WASD. On touch screens, the stick.</span></div>
-      <div><b>A: shoot / jump</b><span>Space or J. Hold and release at the top of the jump. On defence: jump to block or swipe at the ball.</span></div>
+      <div><b>A: shoot / jump</b><span>Space or J. Hold and release at the top of the jump. On defence: jump to block a shot.</span></div>
       <div><b>B: pass / switch</b><span>K or X. Passes where you steer. On defence: switch to the player nearest the ball.</span></div>
-      <div><b>C: crossover</b><span>L, C or Shift. A quick burst that can leave your defender stumbling. Short cooldown.</span></div>
+      <div><b>C: crossover / steal</b><span>L, C or Shift. With the ball: a quick burst that can leave your defender stumbling. On defence: reach for the ball or a pass going by. Miss and your player is off balance for a moment.</span></div>
       <div><b>Pause</b><span>P or Esc, against the computer.</span></div>
     </div>
   </section>

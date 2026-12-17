@@ -1,5 +1,5 @@
 import './style.css';
-import { createGame, step, act, setInput, togglePause } from './sim.js';
+import { createGame, step, act, setInput, togglePause, DIFFS } from './sim.js';
 import { TEAMS, POS, rosterFor, NAME_MAX } from './teams.js';
 import { encodeSnapshot, applySnapshot, sanitizeInput, sanitizeRoster, makeCode, validCode, cleanName } from './protocol.js';
 import { createRenderer } from './render.js';
@@ -22,7 +22,13 @@ let myT = teamIdx(prefs.me, 0);
 let opT = teamIdx(prefs.op, 1);
 if (opT === myT) opT = (myT + 1) % TEAMS.length;
 let len = [120, 180, 300].includes(prefs.len) ? prefs.len : 120;
-const savePrefs = () => store.set('dd89-prefs', { me: myT, op: opT, len });
+let diff = DIFFS.includes(prefs.diff) ? prefs.diff : 'medium';
+const savePrefs = () => store.set('dd89-prefs', { ...store.get('dd89-prefs', {}), me: myT, op: opT, len, diff });
+const DIFF_HINT = {
+  easy: 'The computer misses more, steals less and reacts slowly. Your shots and steals get a boost.',
+  medium: 'An even game.',
+  hard: 'The computer shoots better, steals and blocks more and closes out fast. Your shots and steals are harder.',
+};
 
 // ---------- sound ----------
 let ac = null, muted = !!prefs.muted;
@@ -51,6 +57,7 @@ const SFX = {
   block: () => tone(200, 0.15, 'square', 0.07, 90),
   shoot: () => tone(440, 0.05, 'square', 0.03, 520),
   cross: () => tone(700, 0.08, 'triangle', 0.06, 350),
+  reach: () => tone(240, 0.05, 'triangle', 0.08, 160),
 };
 const play = (evs) => evs.forEach((e) => SFX[e]?.());
 
@@ -84,7 +91,7 @@ function toMenu() {
 
 function startLocal() {
   audio();
-  G = createGame({ tids: [myT, opT], rosters: [rosterOf(myT), rosterOf(opT)], len, humans: [true, false] });
+  G = createGame({ tids: [myT, opT], rosters: [rosterOf(myT), rosterOf(opT)], len, diff, humans: [true, false] });
   mode = 'local';
   showGame();
 }
@@ -113,7 +120,7 @@ function host() {
     onGuest: () => status('Opponent connected. Tipping off…'),
     onData: (d) => hostData(d),
     onLeft: () => {
-      if (mode === 'host') { G.humans[1] = false; G.ctrl[1] = -1; G.msg = 'OPPONENT LEFT'; G.msgT = 2; }
+      if (mode === 'host') { G.humans[1] = false; G.ctrl[1] = -1; G.diff = diff; G.msg = 'OPPONENT LEFT'; G.msgT = 2; }
       status('Your opponent left. The computer took over their team.');
     },
     onError: (t) => {
@@ -143,7 +150,7 @@ function hostData(d) {
   }
 }
 function restartHost() {
-  G = createGame({ tids: G.tids, rosters: G.rosters, len, humans: [true, !!net?.connected()] });
+  G = createGame({ tids: G.tids, rosters: G.rosters, len, humans: [true, !!net?.connected()], diff: net?.connected() ? 'medium' : diff });
   hostLast = { x: 0, y: 0, a: 0, au: 0, b: 0, c: 0 };
   $('ovOver').hidden = true;
 }
@@ -239,12 +246,15 @@ function renderMenu() {
   teamChips($('tMe'), () => myT, (i) => { myT = i; if (opT === myT) opT = (myT + 1) % TEAMS.length; });
   teamChips($('tOp'), () => opT, (i) => { if (i !== myT) opT = i; });
   document.querySelectorAll('#lens button').forEach((/** @type {HTMLElement} */ b) => b.setAttribute('aria-pressed', String(+b.dataset.l === len)));
+  document.querySelectorAll('#diffs button').forEach((/** @type {HTMLElement} */ b) => b.setAttribute('aria-pressed', String(b.dataset.d === diff)));
+  $('diffHint').textContent = DIFF_HINT[diff];
   $('rostTeam').textContent = `${TEAMS[myT].city} ${TEAMS[myT].name}`;
   renderRoster();
   savePrefs();
   if (mode === 'menu') G = createGame({ humans: [false, false], tids: [myT, opT] });
 }
 document.querySelectorAll('#lens button').forEach((/** @type {HTMLElement} */ b) => b.addEventListener('click', () => { len = +b.dataset.l; renderMenu(); }));
+document.querySelectorAll('#diffs button').forEach((/** @type {HTMLElement} */ b) => b.addEventListener('click', () => { if (DIFFS.includes(b.dataset.d)) diff = b.dataset.d; renderMenu(); }));
 $('rReset').addEventListener('click', () => { delete saved[TEAMS[myT].id]; store.set('dd89-rosters', saved); renderRoster(); });
 $('play').addEventListener('click', startLocal);
 $('hostB').addEventListener('click', host);
@@ -263,7 +273,7 @@ $('resume').addEventListener('click', onPause);
 $('pause').addEventListener('click', onPause);
 const muteBtn = $('mute');
 const showMute = () => { muteBtn.setAttribute('aria-pressed', String(muted)); muteBtn.textContent = muted ? 'Sound off' : 'Sound on'; };
-muteBtn.addEventListener('click', () => { audio(); muted = !muted; prefs.muted = muted; store.set('dd89-prefs', { ...store.get('dd89-prefs', {}), muted }); showMute(); });
+muteBtn.addEventListener('click', () => { audio(); muted = !muted; store.set('dd89-prefs', { ...store.get('dd89-prefs', {}), muted }); showMute(); });
 showMute();
 renderMenu();
 

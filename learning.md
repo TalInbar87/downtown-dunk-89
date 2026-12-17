@@ -26,7 +26,9 @@
 - Defenders chase a lagging target (`gx/gy`, rate depends on defence rating) so quick moves beat them; on-ball cushion 3.6 ft, help defence sags 25% toward the ball.
 - `moveTo` steers around bodies; `separate` keeps 2 ft between players.
 - Crossover (`c`): 0.45 s burst at 1.6x speed, chance to stun nearby defenders for 0.7 s.
-- Shot % = distance band x contest x release timing x shooting rating.
+- Shot % = distance band x contest x release timing x shooting rating x difficulty.
+- Difficulty: `DIFF` table in `sim.js`, applied through `dm(G, p, kind)`. `cpu*` multipliers apply to teams with `humans[t] === false`, `hum*` to human teams. Online forces `medium` so both sides are equal.
+- Steal (`c` on defence, `reach()`): 0.8 s cooldown, range 4.2 ft for the dribbler, 3.5 ft for a pass in flight; a miss stuns the defender for 0.3 s. `a` on defence is jump/block only. AI steal range is 4.2 ft (just past the 3.6 ft cushion).
 
 ## Gotchas
 - In this sandbox npm can't write `~/.npm`: use `npm_config_cache="$TMPDIR/npm-cache"`.

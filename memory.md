@@ -20,4 +20,9 @@ Open items:
 - PeerJS public broker is a third-party dependency; self-host a PeerServer if it becomes unreliable.
 - No TURN server: some strict networks can't connect directly.
 
+## 2026-12-17: steal button and difficulty
+- C on defence is now a dedicated steal (reach). Works on the dribbler and on passes going by; misses leave the defender off balance. A on defence is jump/block only.
+- Easy / Medium / Hard difficulty: changes CPU shooting, steals, blocks, reaction and speed, and human shooting/steals on easy/hard. Saved in prefs. Online always Medium.
+- 34 tests.
+
 Migrations not yet run: none (no database).

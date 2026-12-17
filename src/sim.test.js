@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { createGame, step, act, setInput, setup, RIM } from './sim.js';
+import { createGame, step, act, setInput, setup, RIM, DIFFS } from './sim.js';
 
 const DT = 1 / 60;
 const run = (G, secs) => {
@@ -133,7 +133,7 @@ describe('passing and defence', () => {
     const h = G.B.o;
     const me = G.P[G.ctrl[0]];
     me.x = h.x + 2; me.y = h.y;
-    act(G, 0, 'a');
+    act(G, 0, 'c');
     expect(G.poss).toBe(0);
     expect(G.B.o).toBe(me);
     expect(G.msg).toBe('STEAL!');
@@ -199,5 +199,113 @@ describe('loose ball', () => {
     expect(G.B.o).toBe(p);
     expect(G.shot).toBe(24);
     expect(G.ctrl[1]).toBe(G.P.indexOf(p));
+  });
+});
+
+describe('steal button', () => {
+  const near = (rng) => {
+    const G = createGame({ humans: [true, true], rng: fixed(rng) });
+    setup(G, 1);
+    const h = G.B.o, me = G.P[G.ctrl[0]];
+    me.x = h.x + 2.5; me.y = h.y;
+    return { G, h, me };
+  };
+
+  it('jumping (A) on defence no longer steals', () => {
+    const { G, me } = near(0.01);
+    act(G, 0, 'a');
+    expect(me.air).toBe(true);
+    expect(G.poss).toBe(1);
+  });
+
+  it('a missed reach leaves the defender off balance and the ball with the handler', () => {
+    const { G, h, me } = near(0.99);
+    act(G, 0, 'c');
+    expect(G.B.o).toBe(h);
+    expect(me.stun).toBeGreaterThan(0);
+    expect(G.events).toContain('reach');
+  });
+
+  it('cannot be spammed: a second reach right away does nothing', () => {
+    const { G, h, me } = near(0.99);
+    act(G, 0, 'c');
+    G.rng = fixed(0.01);
+    act(G, 0, 'c');
+    expect(G.B.o).toBe(h);
+    me.stealCd = 0;
+    act(G, 0, 'c');
+    expect(G.B.o).toBe(me);
+  });
+
+  it('does not reach a handler who is far away', () => {
+    const { G, h, me } = near(0.01);
+    me.x = h.x + 8;
+    act(G, 0, 'c');
+    expect(G.B.o).toBe(h);
+  });
+
+  it('can pick off a pass flying past', () => {
+    const G = createGame({ humans: [true, true], rng: fixed(0.01) });
+    setup(G, 1);
+    const me = G.P[G.ctrl[0]];
+    Object.assign(G.B, { st: 'pass', o: null, x: me.x + 1.5, y: me.y, z: 5, f: { tgt: G.P[6], from: G.P[5] } });
+    act(G, 0, 'c');
+    expect(G.B.o).toBe(me);
+    expect(G.msg).toBe('PICKED OFF!');
+  });
+});
+
+describe('difficulty', () => {
+  it('defaults to medium and lists three levels', () => {
+    expect(createGame({}).diff).toBe('medium');
+    expect(DIFFS).toEqual(['easy', 'medium', 'hard']);
+    expect(createGame({ diff: 'nonsense' }).diff).toBe('medium');
+  });
+
+  const threeBy = (diff) => {
+    const G = createGame({ humans: [true, false], diff, rng: fixed(0.4) });
+    park(G, 1);
+    G.P.filter((p) => p.t === 1).forEach((p) => { p.cd = 99; });
+    const h = G.B.o;
+    h.x = RIM[1] - 25; h.y = 25;
+    act(G, 0, 'a');
+    run(G, 0.33);
+    act(G, 0, 'au');
+    run(G, 1.4);
+    return G.sc[0];
+  };
+
+  it('the same human three-pointer goes in on easy but not on hard', () => {
+    expect(threeBy('easy')).toBe(3);
+    expect(threeBy('hard')).toBe(0);
+  });
+
+  const cpuStealsIn3s = (diff) => {
+    const G = createGame({ humans: [true, false], diff, rng: fixed(0.1) });
+    const h = G.B.o;
+    h.x = 60; h.y = 25;
+    const d = team(G, 1).find((p) => p.i === h.i);
+    d.x = 63.5; d.y = 25; d.gx = d.x; d.gy = d.y;
+    run(G, 3);
+    return G.poss === 1;
+  };
+
+  it('computer defenders steal more on hard than on easy', () => {
+    expect(cpuStealsIn3s('hard')).toBe(true);
+    expect(cpuStealsIn3s('easy')).toBe(false);
+  });
+
+  it('computer defenders react faster on hard', () => {
+    const gapAfter = (diff) => {
+      const G = createGame({ humans: [true, false], diff, rng: fixed(0.99) });
+      const h = G.B.o;
+      h.x = 50; h.y = 25;
+      run(G, 2);
+      const d = team(G, 1).find((p) => p.i === h.i);
+      setInput(G, 0, 0, 1);
+      run(G, 0.5);
+      return Math.abs(d.y - h.y);
+    };
+    expect(gapAfter('hard')).toBeLessThan(gapAfter('easy'));
   });
 });

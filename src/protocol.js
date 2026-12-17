@@ -6,7 +6,7 @@ const CODE_CHARS = 'abcdefghjkmnpqrstuvwxyz23456789';
 const CODE_RE = /^[a-hjkmnp-z2-9]{4}$/;
 const MODES = ['live', 'dead', 'over', 'pause'];
 const BALL_STATES = ['held', 'pass', 'shot', 'loose', 'drop'];
-const EVENTS = ['dribble', 'swish', 'clank', 'buzz', 'whistle', 'pass', 'steal', 'block', 'shoot', 'cross'];
+const EVENTS = ['dribble', 'swish', 'clank', 'buzz', 'whistle', 'pass', 'steal', 'block', 'shoot', 'cross', 'reach'];
 // Strips control, zero-width and text-direction characters from names sent by the other player.
 // eslint-disable-next-line no-control-regex -- matching control characters is the point here
 const BAD_CHARS = new RegExp('[\\u0000-\\u001f\\u007f-\\u009f\\u200b-\\u200f\\u2028-\\u202e\\u2066-\\u2069\\ufeff]', 'g');

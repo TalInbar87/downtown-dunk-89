@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Downtown Dunk '89</title>
+<meta name="description" content="Original 16-bit style 5-on-5 arcade basketball. Play the computer or a friend online.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Rubik:wght@400;600&display=swap" rel="stylesheet">
+</head>
+<body>
+<header>
+  <h1>Downtown Dunk '89</h1>
+  <p>Full-court 5-on-5 arcade basketball in 16-bit style. Pick a team, then play the computer or a friend online.</p>
+</header>
+<main>
+  <section id="setup" class="panel" aria-label="Game setup">
+    <div class="pick"><h2>Your team</h2><div class="teams" id="tMe" role="group" aria-label="Your team"></div></div>
+    <div class="pick"><h2>Computer opponent</h2><div class="teams" id="tOp" role="group" aria-label="Computer opponent"></div></div>
+    <div class="pick"><h2>Quarter length</h2>
+      <div class="row" id="lens">
+        <button type="button" data-l="120">2 min</button>
+        <button type="button" data-l="180">3 min</button>
+        <button type="button" data-l="300">5 min</button>
+      </div>
+    </div>
+    <details id="rost">
+      <summary>Edit roster: <span id="rostTeam"></span></summary>
+      <p class="hint">Names and numbers are saved in this browser and shown to your opponent online. Ratings stay fixed.</p>
+      <div id="rows"></div>
+      <button type="button" id="rReset">Restore defaults</button>
+    </details>
+    <div class="row start"><button type="button" class="go" id="play">Play vs computer</button></div>
+    <div class="online">
+      <h2>Online, head to head</h2>
+      <p class="hint">One player hosts and gets a code; the other types it in. The host plays left-to-right, the guest right-to-left. Each player brings their own team.</p>
+      <div class="row">
+        <button type="button" id="hostB">Host a match</button>
+        <span class="or">or</span>
+        <input id="code" maxlength="4" placeholder="code" aria-label="Match code" autocomplete="off" autocapitalize="none" spellcheck="false">
+        <button type="button" id="joinB">Join</button>
+        <button type="button" id="cancelB" hidden>Cancel</button>
+      </div>
+      <p id="codeOut" class="codebig" hidden></p>
+      <p id="stat" class="stat" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <div class="cab" id="cab">
+    <div id="sb">
+      <div class="tm h"><span id="n0">GULLS</span><b id="s0">0</b></div>
+      <div class="mid"><span id="qt">Q1</span><b id="clk">2:00</b><span>SHOT <span id="shc">24</span></span></div>
+      <div class="tm s"><b id="s1">0</b><span id="n1">STAGS</span></div>
+    </div>
+    <div class="scr">
+      <canvas id="cv" width="960" height="540" aria-label="Basketball court"></canvas>
+      <div class="ov" id="ovPause" hidden><h2>Paused</h2><button type="button" class="go" id="resume">Resume</button></div>
+      <div class="ov" id="ovOver" hidden>
+        <h2 id="fin">Final</h2><p id="finP"></p>
+        <div class="row"><button type="button" class="go" id="again">Play again</button><button type="button" id="menuOver">Menu</button></div>
+      </div>
+    </div>
+    <div class="bar">
+      <small>Hold A to jump, let go at the top for the best shot. Up close it's a dunk.</small>
+      <div class="row"><button type="button" id="mute" aria-pressed="false">Sound on</button><button type="button" id="pause" hidden>Pause</button><button type="button" id="menuB">Menu</button></div>
+    </div>
+    <div id="touch">
+      <div id="stick"><div id="knob"></div></div>
+      <div class="tbs"><button type="button" id="tc">C</button><button type="button" id="tb">B</button><button type="button" id="ta">A</button></div>
+    </div>
+  </div>
+
+  <section class="help">
+    <h2>Controls</h2>
+    <div class="keys">
+      <div><b>Move</b><span>Arrow keys or WASD. On touch screens, the stick.</span></div>
+      <div><b>A: shoot / jump</b><span>Space or J. Hold and release at the top of the jump. On defence: jump to block or swipe at the ball.</span></div>
+      <div><b>B: pass / switch</b><span>K or X. Passes where you steer. On defence: switch to the player nearest the ball.</span></div>
+      <div><b>C: crossover</b><span>L, C or Shift. A quick burst that can leave your defender stumbling. Short cooldown.</span></div>
+      <div><b>Pause</b><span>P or Esc, against the computer.</span></div>
+    </div>
+  </section>
+</main>
+<footer>An original game: teams, players and artwork are made up. Online play links the two browsers directly, using the public PeerJS service to introduce them.</footer>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>

@@ -100,6 +100,24 @@ function leaveFull() {
 }
 document.addEventListener('fullscreenchange', () => { $('fsB').textContent = document.fullscreenElement ? 'Exit full' : 'Full screen'; });
 
+// ---------- rotate prompt (phones held upright) ----------
+const portrait = matchMedia('(orientation: portrait)');
+let portraitOK = false, rotPaused = false;
+function hideRotate() {
+  $('ovRotate').hidden = true;
+  if (rotPaused && mode === 'local' && G.mode === 'pause') togglePause(G);
+  rotPaused = false;
+}
+/** On a phone held upright, cover the screen with "rotate your phone" and hold a game vs the computer until it turns. */
+function checkRotate() {
+  const need = mode !== 'menu' && coarse() && portrait.matches && !portraitOK && G.mode !== 'over';
+  if (!need) { hideRotate(); return; }
+  if ($('ovRotate').hidden && mode === 'local' && (G.mode === 'live' || G.mode === 'dead')) { togglePause(G); rotPaused = true; }
+  $('ovRotate').hidden = false;
+}
+portrait.addEventListener?.('change', checkRotate);
+window.addEventListener('resize', checkRotate);
+
 function showGame(fromClick = false) {
   document.body.classList.add('play');
   $('fsB').hidden = !(coarse() && fsOK());
@@ -108,6 +126,8 @@ function showGame(fromClick = false) {
   $('ovOver').hidden = true;
   $('ovPause').hidden = true;
   $('pause').hidden = mode !== 'local';
+  portraitOK = false;
+  checkRotate();
   if (!coarse()) $('cab').scrollIntoView({ block: 'start', behavior: 'smooth' });
 }
 function toMenu() {
@@ -116,6 +136,7 @@ function toMenu() {
   leaveFull();
   G = createGame({ humans: [false, false], tids: [myT, opT] });
   $('setup').hidden = false; $('ovOver').hidden = true; $('ovPause').hidden = true;
+  hideRotate();
   $('codeOut').hidden = true; $('cancelB').hidden = true; $('invite').hidden = true;
   setOnlineBusy(false);
 }
@@ -259,9 +280,10 @@ function onAct(k) {
   }
 }
 function onPause() {
-  if (mode !== 'local') return;
+  if (mode !== 'local' || !$('ovRotate').hidden) return;
   togglePause(G);
   $('ovPause').hidden = G.mode !== 'pause';
+  if (G.mode === 'pause') $('pauseP').textContent = `${TEAMS[G.tids[0]].name} ${G.sc[0]}, ${TEAMS[G.tids[1]].name} ${G.sc[1]}`;
 }
 const inp = createInput({
   stick: $('stick'), knob: $('knob'),
@@ -336,6 +358,8 @@ $('again').addEventListener('click', () => {
 $('menuB').addEventListener('click', () => { toMenu(); status(''); });
 $('menuOver').addEventListener('click', () => { toMenu(); status(''); });
 $('resume').addEventListener('click', onPause);
+$('menuPause').addEventListener('click', toMenu);
+$('portraitB').addEventListener('click', () => { portraitOK = true; hideRotate(); });
 $('pause').addEventListener('click', onPause);
 $('fsB').addEventListener('click', () => (document.fullscreenElement ? leaveFull() : goFull()));
 // Pause a game against the computer when the phone locks or the player switches apps.
@@ -370,6 +394,7 @@ function showOver(S, canAgain) {
   $('fin').textContent = `${T.city} ${T.name} win`;
   $('finP').textContent = `Final score ${Math.max(...S.sc)} to ${Math.min(...S.sc)}${S.q > 4 ? ' after overtime' : ''}.`;
   $('again').hidden = !canAgain;
+  hideRotate();
   $('ovOver').hidden = false;
 }
 

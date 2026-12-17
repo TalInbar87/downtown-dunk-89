@@ -81,13 +81,22 @@
     </div>
     <div class="scr">
       <canvas id="cv" width="960" height="540" aria-label="Basketball court"></canvas>
-      <div class="ov" id="ovPause" hidden><h2>Paused</h2><button type="button" class="go" id="resume">Resume</button></div>
+      <div class="ov" id="ovPause" hidden>
+        <h2>Paused</h2><p id="pauseP"></p>
+        <div class="row"><button type="button" class="go" id="resume">Resume</button><button type="button" id="menuPause">Quit to menu</button></div>
+      </div>
       <div class="ov" id="ovOver" hidden>
         <h2 id="fin">Final</h2><p id="finP"></p>
         <div class="row"><button type="button" class="go" id="again">Play again</button><button type="button" id="menuOver">Menu</button></div>
       </div>
     </div>
     <p class="rotate">Turn your phone sideways for a bigger court.</p>
+    <div class="ov ovRot" id="ovRotate" hidden>
+      <div class="phone" aria-hidden="true"></div>
+      <h2>Rotate your phone</h2>
+      <p>The game plays sideways. Turn your phone to landscape to start.</p>
+      <button type="button" id="portraitB">Play upright anyway</button>
+    </div>
     <div class="bar">
       <small>Hold A to jump, let go at the top for the best shot. Up close it's a dunk.</small>
       <div class="row"><button type="button" id="mute" aria-pressed="false">Sound on</button><button type="button" id="fsB" hidden>Full screen</button><button type="button" id="pause" hidden>Pause</button><button type="button" id="menuB">Menu</button></div>

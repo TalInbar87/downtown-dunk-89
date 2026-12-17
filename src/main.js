@@ -59,7 +59,13 @@ const SFX = {
   cross: () => tone(700, 0.08, 'triangle', 0.06, 350),
   reach: () => tone(240, 0.05, 'triangle', 0.08, 160),
 };
-const play = (evs) => evs.forEach((e) => SFX[e]?.());
+const BUZZ_ON = ['steal', 'block', 'swish'];
+const play = (evs) => {
+  evs.forEach((e) => SFX[e]?.());
+  // Browsers only allow vibration after the user has really touched the page.
+  const tapped = /** @type {any} */ (navigator).userActivation?.hasBeenActive ?? true;
+  if (tapped && coarse() && evs.some((e) => BUZZ_ON.includes(e))) { try { navigator.vibrate?.(35); } catch { /* not supported */ } }
+};
 
 // ---------- game state ----------
 const R = createRenderer($('cv'));
@@ -74,15 +80,40 @@ let gSentT = 0, gLastMsg = '', meterT = -1;
 const rosterOf = (t) => rosterFor(t, saved);
 const status = (m) => { $('stat').textContent = m; };
 
-function showGame() {
+// Touch device: a coarse pointer, or touch points with no hover (covers tablets with keyboards attached too).
+const coarse = () => matchMedia('(pointer:coarse)').matches || (navigator.maxTouchPoints > 0 && matchMedia('(hover:none)').matches);
+const markTouch = () => document.body.classList.toggle('touch', coarse());
+markTouch();
+matchMedia('(pointer:coarse)').addEventListener?.('change', markTouch);
+const fsOK = () => !!document.documentElement.requestFullscreen && document.fullscreenEnabled !== false;
+
+/** Full screen + landscape lock where the browser allows it (Android); iPhone uses Add to Home Screen instead. */
+function goFull() {
+  if (!fsOK() || document.fullscreenElement) return;
+  document.documentElement.requestFullscreen({ navigationUI: 'hide' })
+    .then(() => /** @type {any} */ (screen.orientation)?.lock?.('landscape'))
+    .catch(() => {});
+}
+function leaveFull() {
+  try { /** @type {any} */ (screen.orientation)?.unlock?.(); } catch { /* not supported */ }
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+}
+document.addEventListener('fullscreenchange', () => { $('fsB').textContent = document.fullscreenElement ? 'Exit full' : 'Full screen'; });
+
+function showGame(fromClick = false) {
+  document.body.classList.add('play');
+  $('fsB').hidden = !(coarse() && fsOK());
+  if (fromClick && coarse()) goFull();
   $('setup').hidden = true;
   $('ovOver').hidden = true;
   $('ovPause').hidden = true;
   $('pause').hidden = mode !== 'local';
-  $('cab').scrollIntoView({ block: 'start', behavior: 'smooth' });
+  if (!coarse()) $('cab').scrollIntoView({ block: 'start', behavior: 'smooth' });
 }
 function toMenu() {
   net?.close(); net = null; V = null; mode = 'menu';
+  document.body.classList.remove('play');
+  leaveFull();
   G = createGame({ humans: [false, false], tids: [myT, opT] });
   $('setup').hidden = false; $('ovOver').hidden = true; $('ovPause').hidden = true;
   $('codeOut').hidden = true; $('cancelB').hidden = true;
@@ -93,7 +124,7 @@ function startLocal() {
   audio();
   G = createGame({ tids: [myT, opT], rosters: [rosterOf(myT), rosterOf(opT)], len, diff, humans: [true, false] });
   mode = 'local';
-  showGame();
+  showGame(true);
 }
 
 // ---------- online ----------
@@ -271,6 +302,13 @@ $('menuB').addEventListener('click', () => { toMenu(); status(''); });
 $('menuOver').addEventListener('click', () => { toMenu(); status(''); });
 $('resume').addEventListener('click', onPause);
 $('pause').addEventListener('click', onPause);
+$('fsB').addEventListener('click', () => (document.fullscreenElement ? leaveFull() : goFull()));
+// Pause a game against the computer when the phone locks or the player switches apps.
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && mode === 'local' && (G.mode === 'live' || G.mode === 'dead')) onPause();
+});
+// A long press on the touch controls must not open the system menu or select text.
+$('touch').addEventListener('contextmenu', (e) => e.preventDefault());
 const muteBtn = $('mute');
 const showMute = () => { muteBtn.setAttribute('aria-pressed', String(muted)); muteBtn.textContent = muted ? 'Sound off' : 'Sound on'; };
 muteBtn.addEventListener('click', () => { audio(); muted = !muted; store.set('dd89-prefs', { ...store.get('dd89-prefs', {}), muted }); showMute(); });

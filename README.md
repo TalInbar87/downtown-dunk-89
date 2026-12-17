@@ -12,7 +12,7 @@ Play: https://talinbar87.github.io/downtown-dunk-89/
 | B | K / X | Pass where you steer | Switch to the player nearest the ball |
 | C | L / C / Shift | Crossover burst | Steal: reach for the ball or a passing ball |
 
-Touch screens get a stick and A/B/C buttons.
+Touch screens get a stick and A/B/C buttons. On a phone the game goes full screen while you play: turn it sideways for the biggest court. Add the page to your Home Screen to play it like an app (full screen on iPhone too).
 
 Difficulty (Easy / Medium / Hard) changes the computer's shooting, steals, blocks, reaction time and speed, and on Easy/Hard also helps or hinders your own shots and steals. Online matches always play on Medium.
 

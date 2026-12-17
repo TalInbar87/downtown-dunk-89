@@ -8,7 +8,8 @@
     "test": "vitest run --coverage",
     "test:watch": "vitest",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit -p jsconfig.json"
+    "typecheck": "tsc --noEmit -p jsconfig.json",
+    "icons": "node scripts/make-icons.mjs"
   },
   "license": "UNLICENSED",
   "description": "Original 16-bit style 5-on-5 arcade basketball game with online play",

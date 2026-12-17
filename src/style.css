@@ -46,7 +46,7 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:16/9;image-rendering:pi
 .bar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap}
 .bar small{color:var(--dim);font-size:13px}
 #touch{display:none;justify-content:space-between;align-items:center;margin-top:12px;gap:16px}
-@media (pointer:coarse){#touch{display:flex}}
+body.touch #touch{display:flex}
 #stick{width:130px;height:130px;border-radius:50%;background:#0d0609;border:3px solid var(--line);position:relative;touch-action:none;flex:none}
 #knob{position:absolute;left:40px;top:40px;width:44px;height:44px;border-radius:50%;background:#7a4253}
 .tbs{display:flex;gap:10px;align-items:flex-end}
@@ -62,3 +62,48 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:16/9;image-rendering:pi
 footer{padding-top:24px;padding-bottom:36px;color:var(--dim);font-size:13px}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){.scr::after{display:none}}
+
+/* ---------- phones and tablets ---------- */
+button{touch-action:manipulation}
+.mob,.rotate{display:none}
+body.touch .mob{display:block}
+body.play{overflow:hidden;overscroll-behavior:none}
+/* body.touch is set by main.js when the device is a touch screen */
+@media all{
+  body.touch.play header,body.touch.play #setup,body.touch.play .help,body.touch.play footer,body.touch.play .bar small{display:none!important}
+  body.touch.play main{padding:0;max-width:none}
+  body.touch.play .cab{position:fixed;inset:0;z-index:5;border:0;border-radius:0;box-shadow:none;background:#0d0609;
+    padding:max(6px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));
+    touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overflow:hidden}
+  body.touch.play #sb{padding:6px 10px;margin:0}
+  body.touch.play .bar{margin:0}
+  body.touch.play .bar button{min-height:40px;font-size:9px;padding:0 10px}
+  body.touch.play #touch{display:flex}
+}
+@media (orientation:portrait){
+  body.touch.play .cab{display:flex;flex-direction:column;gap:8px}
+  body.touch.play .rotate{display:block;text-align:center;color:var(--yl);font-size:14px;margin:0}
+  body.touch.play #touch{flex:1;margin:0;align-items:center;padding:0 6px}
+  body.touch.play .bar{justify-content:center}
+}
+@media (orientation:landscape){
+  body.touch.play .cab{display:grid;gap:6px 10px;
+    grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);
+    grid-template-areas:"bl sb br" "l scr r"}
+  body.touch.play #sb{grid-area:sb;align-self:start;padding:4px 10px}
+  body.touch.play .tm b{font-size:18px}
+  body.touch.play .mid b{font-size:14px}
+  body.touch.play .mid{gap:2px;font-size:8px}
+  body.touch.play .bar{grid-column:3;grid-row:1/3;align-self:start;justify-content:flex-end}
+  body.touch.play .bar .row{justify-content:flex-end;gap:6px}
+  body.touch.play .bar button{min-height:36px;padding:0 8px}
+  body.touch.play .scr{grid-area:scr;align-self:center;justify-self:center;aspect-ratio:16/9;width:auto;
+    height:min(100%,calc((100vw - 280px - env(safe-area-inset-left) - env(safe-area-inset-right)) * 9 / 16))}
+  body.touch.play canvas{width:100%;height:100%}
+  body.touch.play #touch{display:contents}
+  body.touch.play #stick{grid-area:l;align-self:end;justify-self:center;width:min(120px,100%);height:auto;aspect-ratio:1;margin-bottom:8px}
+  body.touch.play #knob{left:calc(50% - 22px);top:calc(50% - 22px)}
+  body.touch.play .tbs{grid-column:3;grid-row:2;align-self:end;justify-self:center;display:grid;grid-template-columns:repeat(2,54px);gap:10px;margin-bottom:8px}
+  body.touch.play .tbs button{width:54px;height:54px}
+  body.touch.play #ta{grid-column:1/3;justify-self:center;width:72px;height:72px}
+}

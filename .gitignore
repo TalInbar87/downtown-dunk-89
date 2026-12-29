@@ -8,3 +8,4 @@ coverage/
 .claude/settings.local.json
 .claude/*.local.json
 .claude/worktrees/
+pi/.claude/

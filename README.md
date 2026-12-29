@@ -25,3 +25,6 @@ npm ci
 npm run dev
 npm test
 ```
+
+## Raspberry Pi arcade cabinet
+Run the game offline on a Raspberry Pi in a home-built cabinet with two arcade joysticks, booting straight into full screen: see [pi/README.md](pi/README.md).

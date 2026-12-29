@@ -32,6 +32,12 @@
 - Difficulty: `DIFF` table in `sim.js`, applied through `dm(G, p, kind)`. `cpu*` multipliers apply to teams with `humans[t] === false`, `hum*` to human teams. Online forces `medium` so both sides are equal.
 - Steal (`c` on defence, `reach()`): 0.8 s cooldown, range 4.2 ft for the dribbler, 3.5 ft for a pass in flight; a miss stuns the defender for 0.3 s. `a` on defence is jump/block only. AI steal range is 4.2 ft (just past the 3.6 ft cushion).
 
+## Offline
+- Fonts come from `@fontsource/press-start-2p` and `@fontsource/rubik` (latin subsets, imported at the top of `src/main.js`), not Google Fonts.
+- `vite.config.js` has a small plugin that, after `vite build`, writes `dist/sw.js` from `scripts/sw.mjs` (tested): every built file is precached under a cache named after a hash of the build. Pages: network first, falling back to the cached copy (any query, e.g. `?arcade`, matches). Assets: cache first. Other origins (PeerJS) are never touched, so online play needs the internet.
+- Registration uses `import.meta.env.PROD` / `BASE_URL` as plain text: wrapping `import.meta` in a cast stops Vite from replacing it. `jsconfig.json` loads `vite/client` types for this.
+- Check it with the "preview" launch config: load once, stop the server, reload.
+
 ## Invite links
 - `inviteUrl` / `parseInvite` / `inviteText` in `src/protocol.js` (tested). The code in the link is untrusted: `parseInvite` only accepts a valid 4-character code.
 - Auto-join is deliberately not automatic: the guest taps Join, so they can pick a team first.

@@ -40,4 +40,9 @@ Open items:
 - Phones held upright get a full-screen "Rotate your phone" panel when a game starts; a game vs the computer is held until the phone turns (or "Play upright anyway"). Online games keep running behind it.
 - On phones, pause and game over are solid full-screen panels instead of a dimmed layer over the court. Pause now shows the score and a "Quit to menu" button (desktop too).
 
+## 2026-12-29: offline + arcade cabinet (in progress)
+- Offline: bundled fonts and a generated service worker; after one visit the game loads and plays with no connection (tested by stopping the server and reloading). Online play still needs the internet.
+- Arcade controls, local 2-player and `?arcade` cabinet mode are being built in a separate session on branch `feat/arcade` (worktree `.claude/worktrees/arcade`). Raspberry Pi kiosk files are being written under `pi/`.
+- Owner may send the exact joystick/encoder and Pi models; defaults may then be tuned.
+
 Migrations not yet run: none (no database).

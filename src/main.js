@@ -1,4 +1,12 @@
+// Fonts are bundled with the game (not loaded from Google) so it works offline.
+import '@fontsource/press-start-2p/latin-400.css';
+import '@fontsource/rubik/latin-400.css';
+import '@fontsource/rubik/latin-600.css';
 import './style.css';
+// Offline support: the service worker (dist/sw.js, written at build time) stores the game after the first visit.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  addEventListener('load', () => navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => {}));
+}
 import { createGame, step, act, setInput, togglePause, DIFFS } from './sim.js';
 import { TEAMS, POS, rosterFor, NAME_MAX } from './teams.js';
 import { encodeSnapshot, applySnapshot, sanitizeInput, sanitizeRoster, makeCode, validCode, cleanName, inviteUrl, parseInvite, inviteText } from './protocol.js';

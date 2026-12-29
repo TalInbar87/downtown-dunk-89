@@ -24,7 +24,7 @@ Click **2 players, same screen**. Player 1 (left team) and player 2 (right team)
 | Pause | P / Esc | P / Esc |
 
 ### Gamepads
-Any gamepad the browser sees (including USB "zero delay" arcade encoders) works: the first one connected is player 1, the second player 2.
+Any gamepad the browser sees works, including USB "zero delay" arcade encoders (two identical encoders, one per player, are fine). The first pad to press a button becomes player 1, the next player 2, so it doesn't matter which encoder the system lists first after a reboot. The joystick is read from the first two axes (the d-pad buttons are only a fallback).
 
 | Pad | Does |
 |---|---|
@@ -34,7 +34,9 @@ Any gamepad the browser sees (including USB "zero delay" arcade encoders) works:
 | Buttons 2 and 3 | C |
 | Start (9) / Select (8) | Pause on the website; start / coin in arcade mode |
 
-Gamepad support is covered by unit tests but has not been tried on real hardware yet.
+Those are the defaults. Encoder buttons can be wired in any order, so arcade mode has a **button setup**: on the attract or team-select screen, hold any button on a controller for 3 seconds (or press F2 on a keyboard), then press SHOOT, PASS, SPECIAL and START when asked. The mapping is saved in the browser for that kind of controller (identical encoders share one mapping, so set up one of them). Esc cancels.
+
+Gamepad support is covered by unit tests and simulated pads in the browser, but has not been tried on real hardware yet.
 
 Touch screens get a stick and A/B/C buttons. On a phone the game goes full screen while you play: turn it sideways for the biggest court. Add the page to your Home Screen to play it like an app (full screen on iPhone too).
 
@@ -61,7 +63,7 @@ Arcade keys (the MAME / I-PAC defaults that keyboard encoders send):
 | Coin (= start, free play) | 5 | 6 |
 | Pause | P / Esc | P / Esc |
 
-Gamepads work the same way in arcade mode (Start or Select = start for that player).
+Gamepads work the same way in arcade mode (Start or Select = start for that player). F2 opens the gamepad button setup.
 
 ## Online
 One player clicks **Host a match** and sends the invite link (Copy link, Share, or WhatsApp) or the 4-character code. The other opens the link, which fills in the code, picks a team and clicks **Join**. The browsers connect directly (WebRTC); the public PeerJS service only introduces them.

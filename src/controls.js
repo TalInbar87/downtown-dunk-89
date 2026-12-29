@@ -32,6 +32,7 @@ export const LAYOUTS = {
     Digit1: { p: 0, sys: 'start' }, Digit2: { p: 1, sys: 'start' },
     Digit5: { p: 0, sys: 'start' }, Digit6: { p: 1, sys: 'start' }, // coin = start (free play)
     KeyP: PAUSE, Escape: PAUSE,
+    F2: { sys: 'setup' }, // gamepad button setup
   },
 };
 
@@ -58,22 +59,104 @@ export function dirOf(k) {
 
 /** Stick dead zone: arcade sticks are digital, so anything past this is a full push. */
 export const DEAD = 0.35;
+/** Most buttons a pad mapping may name. */
+const MAX_BTN = 32;
+/** Button mapping used when nothing is saved for a pad: 0 = a, 1 = b, 2/3 = c, 9 = start, 8 = select. */
+export const PAD_DEFAULT = Object.freeze({ a: [0], b: [1], c: [2, 3], start: [9], select: [8] });
 const btnOn = (b) => (b && typeof b === 'object' ? !!b.pressed || Number(b.value) > 0.5 : Number(b) > 0.5);
 const axis = (v) => { const n = Number(v); return Number.isFinite(n) && Math.abs(n) >= DEAD ? Math.sign(n) : 0; };
 
 /**
- * Read a Gamepad into a digital state. USB "zero delay" encoders show up like this.
+ * Read a Gamepad into a digital state. USB "zero delay" encoders report a non-standard mapping:
+ * the stick on axes 0/1 and buttons in whatever order they were wired, so axes come first and the
+ * standard d-pad buttons 12-15 are only a fallback; buttons go through `map`.
  * @param {any} gp Gamepad (or null)
+ * @param {{a: number[], b: number[], c: number[], start: number[], select: number[]}} [map]
  * @returns {{x: number, y: number, a: boolean, b: boolean, c: boolean, start: boolean, select: boolean}}
  */
-export function padState(gp) {
+export function padState(gp, map = PAD_DEFAULT) {
   if (!gp || !gp.connected) return { x: 0, y: 0, a: false, b: false, c: false, start: false, select: false };
   const bs = Array.isArray(gp.buttons) ? gp.buttons : [], ax = Array.isArray(gp.axes) ? gp.axes : [];
   const on = (i) => btnOn(bs[i]);
+  const any = (list) => list.some(on);
   let x = axis(ax[0]), y = axis(ax[1]);
-  if (on(14)) x = -1; else if (on(15)) x = 1;
-  if (on(12)) y = -1; else if (on(13)) y = 1;
-  return { x, y, a: on(0), b: on(1), c: on(2) || on(3), start: on(9), select: on(8) };
+  if (!x) x = on(14) ? -1 : on(15) ? 1 : 0;
+  if (!y) y = on(12) ? -1 : on(13) ? 1 : 0;
+  return { x, y, a: any(map.a), b: any(map.b), c: any(map.c), start: any(map.start), select: any(map.select) };
+}
+
+/** Indices of the buttons pressed right now (for the button setup screen). */
+export function padPressed(gp) {
+  if (!gp || !gp.connected || !Array.isArray(gp.buttons)) return [];
+  const out = [];
+  gp.buttons.forEach((b, i) => { if (i < MAX_BTN && btnOn(b)) out.push(i); });
+  return out;
+}
+
+const okBtn = (i) => Number.isInteger(i) && i >= 0 && i < MAX_BTN;
+/** A saved mapping, checked: arrays of button numbers for a/b/c/start (select optional). Null if bad. */
+export function cleanPadMap(m) {
+  if (!m || typeof m !== 'object' || Array.isArray(m)) return null;
+  const out = {};
+  for (const k of ['a', 'b', 'c', 'start', 'select']) {
+    const v = m[k] ?? (k === 'select' ? [] : null);
+    if (!Array.isArray(v) || v.length > 4 || !v.every(okBtn)) return null;
+    if (k !== 'select' && !v.length) return null;
+    out[k] = [...v];
+  }
+  return /** @type {any} */ (out);
+}
+
+/**
+ * Saved mappings from storage ({ [gamepad.id]: map }) -> Map, bad entries dropped.
+ * Two identical encoders share an id, so they share a mapping.
+ * @returns {Map<string, any>}
+ */
+export function loadPadMaps(raw) {
+  const out = new Map();
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+  for (const id of Object.keys(raw)) {
+    if (id.length > 200 || id === '__proto__') continue;
+    const m = cleanPadMap(raw[id]);
+    if (m) out.set(id, m);
+  }
+  return out;
+}
+
+/** Button setup asks for these in turn: SHOOT, PASS, SPECIAL, START. */
+export const SETUP_STEPS = ['a', 'b', 'c', 'start'];
+export function createSetup() { return { step: 0, got: [] }; }
+/**
+ * A button pressed during setup. Returns the finished mapping after the last step, else null.
+ * A button already given a job is ignored.
+ */
+export function setupPress(S, i) {
+  if (!okBtn(i) || S.step >= SETUP_STEPS.length || S.got.includes(i)) return null;
+  S.got.push(i); S.step++;
+  if (S.step < SETUP_STEPS.length) return null;
+  const [a, b, c, start] = S.got;
+  return { a: [a], b: [b], c: [c], start: [start], select: S.got.includes(8) ? [] : [8] };
+}
+
+/**
+ * Player slots: slots[p] = gamepad.index of P1 / P2's pad, or null. A pad claims the first free
+ * slot when it first presses a button, so two identical encoders that swap order after a reboot
+ * still belong to whoever presses first. Returns the player, or -1 if both are taken.
+ * @param {(number|null)[]} slots
+ */
+export function claimSlot(slots, index) {
+  const p = slotOf(slots, index);
+  if (p >= 0) return p;
+  const free = slots.indexOf(null);
+  if (free < 0) return -1;
+  slots[free] = index;
+  return free;
+}
+/** @param {(number|null)[]} slots */
+export function slotOf(slots, index) { return slots.indexOf(index); }
+/** Free the slots of pads that are no longer connected. @param {(number|null)[]} slots */
+export function dropGone(slots, connected) {
+  slots.forEach((ix, p) => { if (ix !== null && !connected.includes(ix)) slots[p] = null; });
 }
 
 const NEUTRAL = padState(null);
@@ -93,13 +176,4 @@ export function padEdges(prev, cur) {
   if (c.y < 0 && p.y >= 0) out.push('u');
   if (c.y > 0 && p.y <= 0) out.push('d');
   return out;
-}
-
-/**
- * Connected pads in order: the first is P1, the second P2.
- * @param {ArrayLike<any>|null} list navigator.getGamepads()
- */
-export function padOrder(list) {
-  if (!list) return [];
-  return Array.from(list).filter((g) => g && g.connected).slice(0, 2);
 }

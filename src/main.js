@@ -13,7 +13,6 @@ import { encodeSnapshot, applySnapshot, sanitizeInput, sanitizeRoster, makeCode,
 import { createRenderer } from './render.js';
 import { createInput } from './input.js';
 import { hostMatch, joinMatch } from './net.js';
-import { createArcade, arcadeInput, arcadeTick, arcadeOver, arcadeMatch, isArcadeUrl } from './arcade.js';
 
 /** @type {(id: string) => any} */
 const $ = (id) => document.getElementById(id);
@@ -75,6 +74,10 @@ const play = (evs) => {
   const tapped = /** @type {any} */ (navigator).userActivation?.hasBeenActive ?? true;
   if (tapped && coarse() && evs.some((e) => BUZZ_ON.includes(e))) { try { navigator.vibrate?.(35); } catch { /* not supported */ } }
 };
+
+// Imports are hoisted; this one sits here to keep the top of the file free for other edits.
+import { createArcade, arcadeInput, arcadeTick, arcadeOver, arcadeMatch, isArcadeUrl } from './arcade.js';
+import { loadPadMaps } from './controls.js';
 
 // ---------- game state ----------
 const R = createRenderer($('cv'));
@@ -201,19 +204,38 @@ const teamLine = (t) => {
   d.append(sw, document.createTextNode(`${T.city} ${T.name}`.toUpperCase()));
   return d;
 };
+/** Gamepad button setup on screen (from input.js), or null. */
+let padSetup = null;
+const STEP_NAME = { a: 'SHOOT', b: 'PASS', c: 'SPECIAL', start: 'START' };
+function setupScreen(box) {
+  box.classList.add('solid');
+  box.append(el('h2', null, 'BUTTON SETUP'));
+  if (padSetup.saved) { box.append(el('p', 'blink', 'SAVED!')); return; }
+  const which = padSetup.pads > 1 ? `CONTROLLER TYPE ${padSetup.pad} OF ${padSetup.pads}` : 'CONTROLLER';
+  box.append(el('p', 'diff', padSetup.bound ? which : `${which}: PRESS ON ANY ONE`));
+  padSetup.steps.forEach((k, i) => {
+    const r = el('div', 'srow step ' + (i === padSetup.step ? 'on' : i > padSetup.step ? 'off' : ''));
+    r.append(el('span', 'who', i < padSetup.step ? 'OK' : i === padSetup.step ? '▶' : ''), el('span', 'tn', `PRESS ${STEP_NAME[k]}`));
+    box.append(r);
+  });
+  box.append(el('p', 'keyhint', 'ESC TO CANCEL'));
+}
 let arcKey = '';
 /** Attract and team-select screens over the court (built with textContent only). */
 function renderArcade() {
   if (!ARC) return;
-  const key = JSON.stringify([A.scr, A.n, A.phase, A.sel, A.cpu, A.diff, A.done]);
+  const key = JSON.stringify([A.scr, A.n, A.phase, A.sel, A.cpu, A.diff, A.done, padSetup]);
   if (key === arcKey) return;
   arcKey = key;
   const box = $('ovArc');
   box.textContent = '';
   box.className = 'arcov';
-  if (A.scr === 'attract') {
+  if (padSetup) {
+    setupScreen(box);
+  } else if (A.scr === 'attract') {
     box.classList.add('dim');
-    box.append(el('h2', 'atitle', "DOWNTOWN DUNK '89"), el('p', 'blink', 'PRESS 1P OR 2P START'), el('p', 'free', 'FREE PLAY'));
+    box.append(el('h2', 'atitle', "DOWNTOWN DUNK '89"), el('p', 'blink', 'PRESS 1P OR 2P START'), el('p', 'free', 'FREE PLAY'),
+      el('p', 'keyhint', 'BUTTON SETUP: HOLD ANY BUTTON 3 S'));
   } else if (A.scr === 'select') {
     box.classList.add('solid');
     const row = (label, t, state, cls) => {
@@ -387,6 +409,18 @@ const inp = createInput({
   buttons: { a: $('ta'), b: $('tb'), c: $('tc') },
   active: () => mode !== 'menu' && (mode === 'guest' ? V?.mode === 'live' || V?.mode === 'dead' : G.mode === 'live' || G.mode === 'dead'),
   layout: ARC ? 'arcade' : 'web',
+  // Gamepad button mappings, saved per pad id (arcade encoders are wired in any order).
+  padMaps: loadPadMaps(store.get('dd89-pads', {})),
+  savePadMap: (id, map) => {
+    const all = store.get('dd89-pads', {});
+    store.set('dd89-pads', { ...(all && typeof all === 'object' && !Array.isArray(all) ? all : {}), [id]: map });
+  },
+  canSetup: () => ARC && mode === 'menu' && (A.scr === 'attract' || A.scr === 'select'),
+  onSetup: (st) => {
+    if (st && A.scr === 'select') A.scr = 'attract';
+    padSetup = st;
+    renderArcade();
+  },
   onAct, onPause,
   // Start / coin: drives the arcade flow; on the website it pauses a local game.
   onStart: (p) => {
@@ -507,7 +541,7 @@ let last = 0;
 function frame(ts) {
   const dt = Math.max(0, Math.min(0.05, (ts - last) / 1000 || 0));
   last = ts;
-  inp.poll();
+  inp.poll(dt);
   if (ARC) { const cmd = arcadeTick(A, dt); if (cmd) arcadeDo(cmd); }
   if (mode === 'guest' && V) {
     V.T += dt; gSentT += dt;

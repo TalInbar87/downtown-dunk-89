@@ -53,7 +53,10 @@
 
 ## Controls and arcade mode
 - Website single player uses the `web` layout (unchanged keys). "2 players, same screen" switches to `duo` (P1 WASD + F/G/H, P2 arrows + J/K/L); back to `web` on the menu. `?arcade` uses `arcade` for the page's lifetime.
-- Gamepads: first connected = P1. Sticks are read digitally (dead zone 0.35) since arcade sticks are switches. Pad direction wins over keys.
+- Gamepads: a pad claims the first free player slot when it first presses a button (`claimSlot`, remembered by `gamepad.index`, freed on disconnect). Connection order is not trusted: two identical DragonRise (0079:0006) encoders can swap after a reboot.
+- Zero-delay encoders report `mapping === ''`: stick on axes 0/1 as ±1, no d-pad buttons, buttons 0..9 in wiring order. `padState` reads axes first, d-pad 12-15 only as a fallback, buttons through a mapping (`PAD_DEFAULT` 0=a, 1=b, 2/3=c, 9=start, 8=select).
+- Button setup (arcade only): hold one pad button 3 s on attract/select, or F2. Steps SHOOT/PASS/SPECIAL/START (`setupPress`), saved in localStorage `dd89-pads` keyed by `gamepad.id`, read back through `loadPadMaps` (validated). Identical encoders share an id, so one mapping covers both; F2 asks once per distinct id and binds to whichever pad presses first.
+- Sticks are read digitally (dead zone 0.35) since arcade sticks are switches. Pad direction wins over keys.
 - `press()` in input.js reads `active()` *before* calling `onMenu`, so the A press that starts or resumes a game does not also make the player jump.
 - Online modes only take P1's controls (`onAct` ignores p = 1 unless the game is local).
 - `render.draw` takes `meter` as one object or an array (one per human team).

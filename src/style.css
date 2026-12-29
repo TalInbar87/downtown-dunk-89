@@ -158,6 +158,8 @@ body.arcade .ov p{font:min(1.6vw,2.8vh)/1.5 "Press Start 2P",monospace}
 .arcov .srow .who{color:var(--or);text-align:left}
 .arcov .srow .arr{color:var(--tl)}
 .arcov .srow .st{color:var(--yl);text-align:right}
+.arcov .srow.step{grid-template-columns:2em 14em;gap:1em}
+.arcov .srow.step .tn{justify-content:flex-start}
 .arcov .tn{display:flex;align-items:center;gap:.7em;justify-content:center}
 .arcov .tn .sw{width:1em;height:1em;border:2px solid #0006;flex:none}
 .arcov .diff{color:var(--tl)}

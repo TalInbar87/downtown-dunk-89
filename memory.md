@@ -48,6 +48,7 @@ Open items:
 - Website: new "2 players, same screen" button (`humans: [true, true]`, Medium, P2 = right team), markers and shot meters for both. Gamepads work on the website too (Start pauses).
 - `?arcade`: court only, fills the screen, no cursor, MAME/I-PAC keys, attract demo, 1P/2P team select by joystick, start = pause (A resume, B quit), game over back to attract after 8 s, select screens time out after 60 s. Online hidden.
 - Decision: the website 2P keyboard layout (`duo`) is WASD+F/G/H vs arrows+J/K/L rather than the arcade keys, because Ctrl/Alt with arrows clash with OS shortcuts on desktop browsers.
-- Open: gamepads (USB zero-delay encoders) only unit tested, not tried on hardware. The I-PAC keys were tested with synthetic key events in the browser pane, not a real encoder. Not yet tried on a Raspberry Pi.
+- Owner's hardware: Raspberry Pi 4 (4 GB) + SANWA-style DIY kit with two USB zero-delay encoders. So pads claim P1/P2 by who presses first (not connection order), the stick is read from axes 0/1, and arcade mode has a button setup screen (hold a button 3 s or F2) saved per pad id.
+- Open: gamepads (USB zero-delay encoders) only unit tested and simulated in the browser, not tried on hardware. The I-PAC keys were tested with synthetic key events in the browser pane, not a real encoder. Not yet tried on a Raspberry Pi.
 
 Migrations not yet run: none (no database).

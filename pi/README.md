@@ -30,7 +30,7 @@ Do this for each player; each player gets their own encoder board.
   The exact order doesn't matter much: the game has a button-setup screen (below) that learns whatever you wired.
 - **LED buttons** have two more wires for the light. Plug them into the encoder's **LED / 5 V leads** (on boards with LED support, the LED plug sits next to each K port; some kits use a separate LED cable per button). If a button works but does not light, its LED plug is missing or reversed: turn it around (LEDs only work one way round).
 - If the encoder has a **mode or turbo switch**, leave it in its normal position (no turbo, no "auto-fire").
-- Plug the encoders into the Pi's USB ports: **player 1's board first**. Use the same ports every time (see [Which board is player 1](#which-board-is-player-1)).
+- Plug the encoders into any of the Pi's USB ports; the order doesn't matter (see [Which board is player 1](#which-board-is-player-1)).
 
 Keyboard-style encoders (I-PAC and similar) also work: they use the MAME default keys.
 
@@ -110,12 +110,10 @@ jstest /dev/input/js0
 
 Move the stick and press each button: the numbers change. Use `/dev/input/js1` for the second board. Press Ctrl+C to quit. Button 0 in `jstest` is K1, button 1 is K2, and so on.
 
-**Map the buttons in the game.** In arcade mode, on the attract screen (the demo that plays when nobody is playing), **hold Start for about 3 seconds** to open the button-setup screen. It asks you to press each button in turn, for each player, and remembers the result.
+**Map the buttons in the game.** In arcade mode, on the attract screen (the demo that plays when nobody is playing) or the team-select screen, **hold any button on a stick for about 3 seconds**, or press **F2** on a keyboard, to open the button-setup screen. It asks you to press SHOOT, PASS, SPECIAL and START in turn and remembers the result. Esc cancels. Two identical encoders share one saved mapping, so wire both panels the same way.
 
 ### Which board is player 1
-The game takes the **first controller the Pi finds as player 1**. When both are plugged in at boot, that usually follows the USB port order, so:
-- keep each player's board in the same USB port, and
-- if the players come out swapped, swap the two USB plugs and reboot.
+The USB order doesn't matter: **the first stick to press a button becomes player 1**, and the other stick becomes player 2 when it presses Start. The game remembers this until the page reloads (or a board is unplugged), so after a reboot just press a button on player 1's stick first.
 
 ## Screen and sound
 - **No sound**: right-click the speaker icon on the desktop's top bar and choose **HDMI** or **AV Jack** (the 3.5 mm jack), or run `sudo raspi-config` → **System Options → Audio**. Check the screen's or speakers' own volume too.
@@ -167,7 +165,7 @@ This removes the game server, the autostart lines and the copied game files. It 
   If it says Chromium is missing, install it with `sudo apt install chromium-browser` (on newer Raspberry Pi OS: `sudo apt install chromium`).
 - **"No built game found"**: there is no `dist/` folder next to `pi/`. Build on another computer and copy it over (step 4).
 - **"Cannot reach your user systemd"**: run the installer from a terminal on the Pi's desktop or over SSH as your own user, not through `sudo` or `su`.
-- **Controls do nothing in the game, but `jstest` works**: browsers only report a controller after its first button press, so press a button once. Then use the button-setup screen (hold Start ~3 s on the attract screen).
+- **Controls do nothing in the game, but `jstest` works**: browsers only report a controller after its first button press, so press a button once. Then use the button-setup screen (hold any button ~3 s on the attract screen, or press F2).
 - **Only one board shows up**: try another USB cable or port; check `ls /dev/input/by-path/ | grep joystick` again. Plug the boards straight into the Pi, not through an unpowered hub.
 - **A button does nothing in `jstest`**: its wire is loose or on a port you did not expect; check the plug on the encoder and on the button (the two switch tabs, not the LED tabs).
 - **Game runs slowly**: use the official power supply, a 1080p or 720p screen mode, and make sure the Pi is not overheating (a small fan or heatsink case helps inside a closed cabinet).

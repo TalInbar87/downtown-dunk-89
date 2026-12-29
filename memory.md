@@ -40,9 +40,14 @@ Open items:
 - Phones held upright get a full-screen "Rotate your phone" panel when a game starts; a game vs the computer is held until the phone turns (or "Play upright anyway"). Online games keep running behind it.
 - On phones, pause and game over are solid full-screen panels instead of a dimmed layer over the court. Pause now shows the score and a "Quit to menu" button (desktop too).
 
-## 2026-12-29: offline + arcade cabinet (in progress)
+## 2026-12-29: offline
 - Offline: bundled fonts and a generated service worker; after one visit the game loads and plays with no connection (tested by stopping the server and reloading). Online play still needs the internet.
-- Arcade controls, local 2-player and `?arcade` cabinet mode are being built in a separate session on branch `feat/arcade` (worktree `.claude/worktrees/arcade`). Raspberry Pi kiosk files are being written under `pi/`.
-- Owner may send the exact joystick/encoder and Pi models; defaults may then be tuned.
+
+## 2026-12-29: arcade controls, local 2 players, arcade cabinet mode
+- For a Raspberry Pi arcade cabinet with two joysticks. New pure modules `src/controls.js` (key layouts, gamepads) and `src/arcade.js` (cabinet flow), both in the coverage gate.
+- Website: new "2 players, same screen" button (`humans: [true, true]`, Medium, P2 = right team), markers and shot meters for both. Gamepads work on the website too (Start pauses).
+- `?arcade`: court only, fills the screen, no cursor, MAME/I-PAC keys, attract demo, 1P/2P team select by joystick, start = pause (A resume, B quit), game over back to attract after 8 s, select screens time out after 60 s. Online hidden.
+- Decision: the website 2P keyboard layout (`duo`) is WASD+F/G/H vs arrows+J/K/L rather than the arcade keys, because Ctrl/Alt with arrows clash with OS shortcuts on desktop browsers.
+- Open: gamepads (USB zero-delay encoders) only unit tested, not tried on hardware. The I-PAC keys were tested with synthetic key events in the browser pane, not a real encoder. Not yet tried on a Raspberry Pi.
 
 Migrations not yet run: none (no database).

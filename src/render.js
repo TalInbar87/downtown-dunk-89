@@ -112,22 +112,25 @@ export function createRenderer(canvas) {
 
   /**
    * @param {any} V game state (local game, or the guest's copy built from snapshots)
-   * @param {{marks: string[], meter?: {k: number, fill: number}|null, names?: boolean}} o
+   * @param {{marks: string[], meter?: {k: number, fill: number}|Array<{k: number, fill: number}|null>|null, names?: boolean}} o
    *   marks[t]: marker colour for team t's controlled player ('' = none)
+   *   meter: shot meter over player k (one, or one per human player)
    */
   function draw(V, o) {
     court(V);
+    const meters = (Array.isArray(o.meter) ? o.meter : [o.meter]).filter(Boolean);
     const ents = [{ y: RY - 0.1, d: () => hoop(RIM[0]) }, { y: RY - 0.1, d: () => hoop(RIM[1]) }];
     V.P.forEach((p, k) => ents.push({
       y: p.y,
       d: () => {
         const mark = V.ctrl[p.t] === k ? o.marks[p.t] : '';
         const L = player(V, p, mark);
-        if (o.meter && o.meter.k === k) {
+        const mt = meters.find((m) => m.k === k);
+        if (mt) {
           const X = sx(p.x), top = L - 72;
           g.fillStyle = '#0d0609'; g.fillRect(X - 20, top, 40, 6);
           g.fillStyle = '#3a7'; g.fillRect(X - 4, top, 8, 6);
-          g.fillStyle = '#ffd23f'; g.fillRect(X - 20 + o.meter.fill * 38, top - 2, 3, 10);
+          g.fillStyle = '#ffd23f'; g.fillRect(X - 20 + mt.fill * 38, top - 2, 3, 10);
         }
       },
     }));

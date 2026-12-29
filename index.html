@@ -22,7 +22,7 @@
 <main>
   <section id="setup" class="panel" aria-label="Game setup">
     <div class="pick"><h2>Your team</h2><div class="teams" id="tMe" role="group" aria-label="Your team"></div></div>
-    <div class="pick"><h2>Computer opponent</h2><div class="teams" id="tOp" role="group" aria-label="Computer opponent"></div></div>
+    <div class="pick"><h2>Opponent: computer or player 2</h2><div class="teams" id="tOp" role="group" aria-label="Opponent team"></div></div>
     <div class="pick"><h2>Quarter length</h2>
       <div class="row" id="lens">
         <button type="button" data-l="120">2 min</button>
@@ -44,7 +44,8 @@
       <div id="rows"></div>
       <button type="button" id="rReset">Restore defaults</button>
     </details>
-    <div class="row start"><button type="button" class="go" id="play">Play vs computer</button></div>
+    <div class="row start"><button type="button" class="go" id="play">Play vs computer</button><button type="button" class="go" id="play2">2 players, same screen</button></div>
+    <p class="hint">2 players on one keyboard: player 1 moves with WASD and uses F / G / H for A / B / C, player 2 moves with the arrows and uses J / K / L. Gamepads work too: the first one is player 1.</p>
     <p class="hint mob">On a phone: add this page to your Home Screen (Share, then Add to Home Screen) to play full screen like an app.</p>
     <div class="online">
       <h2>Online, head to head</h2>
@@ -78,12 +79,13 @@
     </div>
     <div class="scr">
       <canvas id="cv" width="960" height="540" aria-label="Basketball court"></canvas>
+      <div id="ovArc" class="arcov" hidden aria-live="polite"></div>
       <div class="ov" id="ovPause" hidden>
-        <h2>Paused</h2><p id="pauseP"></p>
+        <h2>Paused</h2><p id="pauseP"></p><p class="arcHint">A: RESUME &nbsp; B: QUIT</p>
         <div class="row"><button type="button" class="go" id="resume">Resume</button><button type="button" id="menuPause">Quit to menu</button></div>
       </div>
       <div class="ov" id="ovOver" hidden>
-        <h2 id="fin">Final</h2><p id="finP"></p>
+        <h2 id="fin">Final</h2><p id="finP"></p><p class="arcHint">START: PLAY AGAIN</p>
         <div class="row"><button type="button" class="go" id="again">Play again</button><button type="button" id="menuOver">Menu</button></div>
       </div>
     </div>
@@ -111,7 +113,8 @@
       <div><b>A: shoot / jump</b><span>Space or J. Hold and release at the top of the jump. On defence: jump to block a shot.</span></div>
       <div><b>B: pass / switch</b><span>K or X. Passes where you steer. On defence: switch to the player nearest the ball.</span></div>
       <div><b>C: crossover / steal</b><span>L, C or Shift. With the ball: a quick burst that can leave your defender stumbling. On defence: reach for the ball or a pass going by. Miss and your player is off balance for a moment.</span></div>
-      <div><b>Pause</b><span>P or Esc, against the computer.</span></div>
+      <div><b>Pause</b><span>P or Esc (or a gamepad's Start), in a game on this screen.</span></div>
+      <div><b>2 players</b><span>Player 1: WASD to move, F / G / H for A / B / C. Player 2: arrows to move, J / K / L. Or two gamepads.</span></div>
     </div>
   </section>
 </main>

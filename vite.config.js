@@ -34,7 +34,7 @@ export default defineConfig({
       // Game logic and the network protocol are pure modules and fully tested.
       // render.js, input.js, net.js and main.js are canvas/DOM/WebRTC glue,
       // checked by playing the game in a browser.
-      include: ['src/sim.js', 'src/teams.js', 'src/protocol.js', 'src/controls.js'],
+      include: ['src/sim.js', 'src/teams.js', 'src/protocol.js', 'src/controls.js', 'src/arcade.js'],
       thresholds: { lines: 80, functions: 80, branches: 70, statements: 80 },
     },
   },

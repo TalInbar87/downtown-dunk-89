@@ -13,6 +13,7 @@ import { encodeSnapshot, applySnapshot, sanitizeInput, sanitizeRoster, makeCode,
 import { createRenderer } from './render.js';
 import { createInput } from './input.js';
 import { hostMatch, joinMatch } from './net.js';
+import { createArcade, arcadeInput, arcadeTick, arcadeOver, arcadeMatch, isArcadeUrl } from './arcade.js';
 
 /** @type {(id: string) => any} */
 const $ = (id) => document.getElementById(id);
@@ -78,6 +79,11 @@ const play = (evs) => {
 // ---------- game state ----------
 const R = createRenderer($('cv'));
 let mode = 'menu'; // menu | local | host | guest
+let duo = false; // local game with two human players
+// Arcade cabinet mode (?arcade): full screen, joystick-only menus, arcade keys. On for the page's lifetime.
+const ARC = isArcadeUrl(location.href);
+const A = createArcade(TEAMS.length);
+if (ARC) document.body.classList.add('arcade');
 let G = createGame({ humans: [false, false], tids: [myT, opT] }); // attract mode behind the menu
 let V = null; // guest's copy of the host's game
 let net = null;
@@ -136,25 +142,102 @@ function showGame(fromClick = false) {
   $('pause').hidden = mode !== 'local';
   portraitOK = false;
   checkRotate();
-  if (!coarse()) $('cab').scrollIntoView({ block: 'start', behavior: 'smooth' });
+  if (!coarse() && !ARC) $('cab').scrollIntoView({ block: 'start', behavior: 'smooth' });
 }
 function toMenu() {
-  net?.close(); net = null; V = null; mode = 'menu';
+  net?.close(); net = null; V = null; mode = 'menu'; duo = false;
+  inp.setLayout(ARC ? 'arcade' : 'web');
   document.body.classList.remove('play');
-  leaveFull();
-  G = createGame({ humans: [false, false], tids: [myT, opT] });
+  if (!ARC) leaveFull();
+  G = demoGame();
   $('setup').hidden = false; $('ovOver').hidden = true; $('ovPause').hidden = true;
   hideRotate();
   $('codeOut').hidden = true; $('cancelB').hidden = true; $('invite').hidden = true;
   setOnlineBusy(false);
 }
 
-function startLocal() {
+/** The computer-vs-computer game behind the menu (and the arcade attract screen). */
+function demoGame() {
+  let tids = [myT, opT];
+  if (ARC) { const a = Math.floor(Math.random() * TEAMS.length); tids = [a, (a + 1 + Math.floor(Math.random() * (TEAMS.length - 1))) % TEAMS.length]; }
+  return createGame({ humans: [false, false], tids });
+}
+
+/** A game on this screen: vs the computer, or two players (two = true) with P2 on team 1. */
+function startLocal(two = false) {
   audio();
-  G = createGame({ tids: [myT, opT], rosters: [rosterOf(myT), rosterOf(opT)], len, diff, humans: [true, false] });
+  duo = two;
+  G = createGame({ tids: [myT, opT], rosters: [rosterOf(myT), rosterOf(opT)], len, diff: two ? 'medium' : diff, humans: [true, two] });
   mode = 'local';
+  inp.setLayout(two ? 'duo' : 'web');
   showGame(true);
 }
+
+// ---------- arcade cabinet ----------
+/** Start the match the arcade select screen set up. */
+function startArcade() {
+  audio();
+  const m = arcadeMatch(A);
+  duo = m.n === 2;
+  G = createGame({ tids: m.tids, rosters: m.tids.map(rosterOf), len, diff: m.diff, humans: m.humans });
+  mode = 'local';
+  showGame();
+}
+/** Carry out what the arcade flow asked for, then redraw its screen. */
+function arcadeDo(cmd) {
+  if (cmd === 'play') startArcade();
+  else if (cmd === 'attract') toMenu();
+  else if (cmd === 'pause' || cmd === 'resume') {
+    onPauseLocal();
+    // the game could not pause (e.g. it just ended): keep the flow in step with it
+    if (cmd === 'pause' && G.mode !== 'pause') A.scr = G.mode === 'over' ? 'over' : 'game';
+  }
+  renderArcade();
+}
+const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+const teamLine = (t) => {
+  const T = TEAMS[t], d = el('span', 'tn');
+  const sw = el('span', 'sw'); sw.style.background = T.c;
+  d.append(sw, document.createTextNode(`${T.city} ${T.name}`.toUpperCase()));
+  return d;
+};
+let arcKey = '';
+/** Attract and team-select screens over the court (built with textContent only). */
+function renderArcade() {
+  if (!ARC) return;
+  const key = JSON.stringify([A.scr, A.n, A.phase, A.sel, A.cpu, A.diff, A.done]);
+  if (key === arcKey) return;
+  arcKey = key;
+  const box = $('ovArc');
+  box.textContent = '';
+  box.className = 'arcov';
+  if (A.scr === 'attract') {
+    box.classList.add('dim');
+    box.append(el('h2', 'atitle', "DOWNTOWN DUNK '89"), el('p', 'blink', 'PRESS 1P OR 2P START'), el('p', 'free', 'FREE PLAY'));
+  } else if (A.scr === 'select') {
+    box.classList.add('solid');
+    const row = (label, t, state, cls) => {
+      const r = el('div', 'srow ' + (cls || ''));
+      r.append(el('span', 'who', label), el('span', 'arr', '◀'), teamLine(t), el('span', 'arr', '▶'), el('span', 'st', state));
+      return r;
+    };
+    box.append(el('h2', null, A.n === 1 ? '1 PLAYER' : '2 PLAYERS'));
+    if (A.n === 1) {
+      box.append(row('1P', A.sel[0], A.phase === 'team' ? 'PICK' : 'OK', A.phase === 'team' ? 'on' : ''));
+      box.append(row('CPU', A.cpu, A.phase === 'cpu' ? 'PICK' : '', A.phase === 'cpu' ? 'on' : 'off'));
+      box.append(el('p', 'diff', `▲▼ DIFFICULTY: ${A.diff.toUpperCase()}`));
+      box.append(el('p', 'keyhint', '◀ ▶ TEAM   A: OK   B: BACK'), el('p', 'join', '2P: PRESS START TO JOIN'));
+    } else {
+      for (const p of [0, 1]) box.append(row(`${p + 1}P`, A.sel[p], A.done[p] ? 'READY' : 'PICK', A.done[p] ? '' : 'on'));
+      box.append(el('p', 'keyhint', '◀ ▶ TEAM   A: READY   B: CHANGE'));
+    }
+  } else {
+    box.hidden = true;
+    return;
+  }
+  box.hidden = false;
+}
+
 
 // ---------- online ----------
 function errText(t) {
@@ -278,8 +361,10 @@ function guestSend(force) {
 }
 
 // ---------- controls ----------
-function onAct(k) {
-  if (mode === 'local' || mode === 'host') act(G, 0, k);
+function onAct(p, k) {
+  if (mode === 'local') { if (G.humans[p]) act(G, p, k); return; }
+  if (p !== 0) return; // online: only P1's controls play
+  if (mode === 'host') act(G, 0, k);
   else if (mode === 'guest' && V) {
     gcnt[k]++;
     if (k === 'a' && V.B.o && V.B.o === V.P[V.ctrl[1]]) meterT = 0;
@@ -288,6 +373,10 @@ function onAct(k) {
   }
 }
 function onPause() {
+  if (ARC) { arcadeDo(arcadeInput(A, 0, 'pause')); return; }
+  onPauseLocal();
+}
+function onPauseLocal() {
   if (mode !== 'local' || !$('ovRotate').hidden) return;
   togglePause(G);
   $('ovPause').hidden = G.mode !== 'pause';
@@ -297,7 +386,13 @@ const inp = createInput({
   stick: $('stick'), knob: $('knob'),
   buttons: { a: $('ta'), b: $('tb'), c: $('tc') },
   active: () => mode !== 'menu' && (mode === 'guest' ? V?.mode === 'live' || V?.mode === 'dead' : G.mode === 'live' || G.mode === 'dead'),
+  layout: ARC ? 'arcade' : 'web',
   onAct, onPause,
+  // Start / coin: drives the arcade flow; on the website it pauses a local game.
+  onStart: (p) => {
+    if (ARC) { if (A.scr === 'attract') goFull(); arcadeDo(arcadeInput(A, p, 'start')); } else if (mode === 'local') onPauseLocal();
+  },
+  onMenu: (p, ev) => { if (ARC && A.scr !== 'game') arcadeDo(arcadeInput(A, p, ev)); },
 });
 
 // ---------- menu UI ----------
@@ -345,12 +440,13 @@ function renderMenu() {
   $('rostTeam').textContent = `${TEAMS[myT].city} ${TEAMS[myT].name}`;
   renderRoster();
   savePrefs();
-  if (mode === 'menu') G = createGame({ humans: [false, false], tids: [myT, opT] });
+  if (mode === 'menu') G = demoGame();
 }
 document.querySelectorAll('#lens button').forEach((/** @type {HTMLElement} */ b) => b.addEventListener('click', () => { len = +b.dataset.l; renderMenu(); }));
 document.querySelectorAll('#diffs button').forEach((/** @type {HTMLElement} */ b) => b.addEventListener('click', () => { if (DIFFS.includes(b.dataset.d)) diff = b.dataset.d; renderMenu(); }));
 $('rReset').addEventListener('click', () => { delete saved[TEAMS[myT].id]; store.set('dd89-rosters', saved); renderRoster(); });
-$('play').addEventListener('click', startLocal);
+$('play').addEventListener('click', () => startLocal(false));
+$('play2').addEventListener('click', () => startLocal(true));
 $('hostB').addEventListener('click', host);
 $('copyB').addEventListener('click', copyInvite);
 $('inviteUrl').addEventListener('focus', (e) => /** @type {HTMLInputElement} */ (e.target).select());
@@ -359,16 +455,16 @@ $('code').addEventListener('keydown', (e) => { if (e.key === 'Enter') join(); })
 $('cancelB').addEventListener('click', () => { toMenu(); status(''); });
 $('again').addEventListener('click', () => {
   audio();
-  if (mode === 'local') startLocal();
+  if (mode === 'local') startLocal(duo);
   else if (mode === 'host') restartHost();
   else if (mode === 'guest') net?.send({ k: 'again' });
 });
 $('menuB').addEventListener('click', () => { toMenu(); status(''); });
 $('menuOver').addEventListener('click', () => { toMenu(); status(''); });
-$('resume').addEventListener('click', onPause);
+$('resume').addEventListener('click', onPauseLocal);
 $('menuPause').addEventListener('click', toMenu);
 $('portraitB').addEventListener('click', () => { portraitOK = true; hideRotate(); });
-$('pause').addEventListener('click', onPause);
+$('pause').addEventListener('click', onPauseLocal);
 $('fsB').addEventListener('click', () => (document.fullscreenElement ? leaveFull() : goFull()));
 // Pause a game against the computer when the phone locks or the player switches apps.
 document.addEventListener('visibilitychange', () => {
@@ -409,8 +505,10 @@ function showOver(S, canAgain) {
 // ---------- main loop ----------
 let last = 0;
 function frame(ts) {
-  const dt = Math.min(0.05, (ts - last) / 1000 || 0);
+  const dt = Math.max(0, Math.min(0.05, (ts - last) / 1000 || 0));
   last = ts;
+  inp.poll();
+  if (ARC) { const cmd = arcadeTick(A, dt); if (cmd) arcadeDo(cmd); }
   if (mode === 'guest' && V) {
     V.T += dt; gSentT += dt;
     for (const p of V.P) {
@@ -436,27 +534,32 @@ function frame(ts) {
     if (V.mode === 'over') showOver(V, true); else $('ovOver').hidden = true;
   } else {
     if (mode === 'local' || mode === 'host') {
-      const [x, y] = inp.dir();
+      const [x, y] = inp.dir(0);
       setInput(G, 0, x, y);
+      if (mode === 'local' && G.humans[1]) { const [x2, y2] = inp.dir(1); setInput(G, 1, x2, y2); }
     }
     step(G, dt);
     if (mode === 'menu') {
       G.events.length = 0;
-      if (G.mode === 'over') G = createGame({ humans: [false, false], tids: [myT, opT] });
+      if (G.mode === 'over') G = demoGame();
     } else {
       play(G.events);
       hostEv.push(...G.events.filter((e) => e !== 'dribble'));
       G.events.length = 0;
     }
-    let meter = null;
-    const ck = G.ctrl[0];
-    if (mode !== 'menu' && ck >= 0) {
+    // shot meter over each human-controlled shooter (host: only the host's own)
+    const meter = [0, 1].map((t) => {
+      const ck = G.ctrl[t];
+      if (mode === 'menu' || ck < 0 || (t === 1 && mode !== 'local')) return null;
       const p = G.P[ck];
-      if (p.shoot && !p.dunk) meter = { k: ck, fill: Math.min(1, p.jt / (2 * (p.v0 / 34))) };
-    }
-    R.draw(G, { marks: mode === 'menu' ? ['', ''] : ['#ffd23f', mode === 'host' ? '#ffffff' : ''], meter });
+      return p.shoot && !p.dunk ? { k: ck, fill: Math.min(1, p.jt / (2 * (p.v0 / 34))) } : null;
+    });
+    R.draw(G, { marks: mode === 'menu' ? ['', ''] : ['#ffd23f', mode === 'host' || duo ? '#ffffff' : ''], meter });
     hud(G);
-    if (mode !== 'menu' && G.mode === 'over') showOver(G, true);
+    if (mode !== 'menu' && G.mode === 'over') {
+      if (ARC && A.scr !== 'over') { arcadeOver(A); renderArcade(); }
+      showOver(G, true);
+    }
     if (mode === 'host') {
       sendT += dt;
       if (sendT >= 0.05) { sendT = 0; net?.send({ k: 'st', s: encodeSnapshot(G, hostEv) }); hostEv = []; }
@@ -466,4 +569,4 @@ function frame(ts) {
 }
 requestAnimationFrame(frame);
 
-acceptInvite();
+if (ARC) renderArcade(); else acceptInvite();

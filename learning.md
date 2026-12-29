@@ -13,7 +13,9 @@
 | `src/protocol.js` | Online message format: `encodeSnapshot`/`applySnapshot`, `sanitizeInput`, `sanitizeRoster`, match codes. |
 | `src/net.js` | PeerJS wrapper: `hostMatch(code)` / `joinMatch(code)`. Peer id = `downtown-dunk-89-v1-<code>`. |
 | `src/render.js` | Canvas drawing (960x540 logical, pixelated). Read-only on state. |
-| `src/input.js` | Keyboard + touch stick + A/B/C buttons. |
+| `src/controls.js` | Pure, tested. Keyboard layouts as data (`web`, `duo`, `arcade`), `keyAction(layout, code)`, gamepad `padState` / `padEdges` / `padOrder`. |
+| `src/arcade.js` | Pure, tested. Arcade cabinet flow (`?arcade`): attract -> select -> game -> pause / over -> attract. `arcadeInput(A, p, ev)` / `arcadeTick(A, dt)` return a command (`play`, `pause`, `resume`, `attract`) that `main.js` carries out. |
+| `src/input.js` | Two players: keyboard through a layout, gamepads polled each frame (`inp.poll()` from the main loop), touch stick + A/B/C for P1 only. `onAct(p, k)`, `onStart(p)`, `onMenu(p, ev)`. |
 | `src/main.js` | Menus, roster editor, game loop, host/guest wiring, sound (WebAudio beeps), mobile play mode. |
 | `scripts/png.mjs` | Dependency-free PNG writer and the pixel-art app icon. `npm run icons` regenerates `public/*.png`. |
 | `public/` | Web app manifest and icons, copied as-is by Vite (paths get the `/downtown-dunk-89/` base). |
@@ -49,10 +51,20 @@
 - Local games pause on `visibilitychange`. Vibration only after `navigator.userActivation.hasBeenActive` (Chrome logs errors otherwise).
 - To test landscape in the browser pane: custom sizes don't emulate touch, so add the `touch` class by hand.
 
+## Controls and arcade mode
+- Website single player uses the `web` layout (unchanged keys). "2 players, same screen" switches to `duo` (P1 WASD + F/G/H, P2 arrows + J/K/L); back to `web` on the menu. `?arcade` uses `arcade` for the page's lifetime.
+- Gamepads: first connected = P1. Sticks are read digitally (dead zone 0.35) since arcade sticks are switches. Pad direction wins over keys.
+- `press()` in input.js reads `active()` *before* calling `onMenu`, so the A press that starts or resumes a game does not also make the player jump.
+- Online modes only take P1's controls (`onAct` ignores p = 1 unless the game is local).
+- `render.draw` takes `meter` as one object or an array (one per human team).
+- Arcade layout: Left Ctrl / Left Alt are game buttons, so input.js calls `preventDefault` on them outside the web layout.
+
 ## Gotchas
 - In this sandbox npm can't write `~/.npm`: use `npm_config_cache="$TMPDIR/npm-cache"`.
 - The sandbox keeps `.git/config` read-only: create branches with `git switch --no-track -c`, push with `git -c credential.helper='!gh auth git-credential' push origin <branch>`.
 - The deny rules block writing `.env.example`; the project needs no env vars, so it is omitted.
 - ESLint flags the control-character regex in `protocol.js` on purpose; it is disabled on that line with a reason.
 - `tsc` sees `TEAMS` as a mixed array unless the JSDoc type on it stays.
+- In a sandboxed session the Vite file watcher can miss edits made from the shell: restart `vite --force` if the page serves an old module.
+- The browser pane, when hidden, stops `requestAnimationFrame`. To fast-forward a game in testing, replace `requestAnimationFrame` with a `setTimeout` that passes a timestamp growing 50 ms each call. The main loop clamps `dt` to 0..0.05 s.
 - Tests that teleport players must remember AI defenders chase a lagging target, and `humans:[true,true]` makes one defender human-controlled (it then stands still).

@@ -12,9 +12,56 @@ Play: https://talinbar87.github.io/downtown-dunk-89/
 | B | K / X | Pass where you steer | Switch to the player nearest the ball |
 | C | L / C / Shift | Crossover burst | Steal: reach for the ball or a passing ball |
 
+### Two players, same screen
+Click **2 players, same screen**. Player 1 (left team) and player 2 (right team) share the keyboard, or each use a gamepad:
+
+| Button | Player 1 | Player 2 |
+|---|---|---|
+| Move | WASD | Arrows |
+| A | F | J |
+| B | G | K |
+| C | H | L |
+| Pause | P / Esc | P / Esc |
+
+### Gamepads
+Any gamepad the browser sees (including USB "zero delay" arcade encoders) works: the first one connected is player 1, the second player 2.
+
+| Pad | Does |
+|---|---|
+| Stick or d-pad | Move |
+| Button 0 (A / cross) | A |
+| Button 1 (B / circle) | B |
+| Buttons 2 and 3 | C |
+| Start (9) / Select (8) | Pause on the website; start / coin in arcade mode |
+
+Gamepad support is covered by unit tests but has not been tried on real hardware yet.
+
 Touch screens get a stick and A/B/C buttons. On a phone the game goes full screen while you play: turn it sideways for the biggest court. Add the page to your Home Screen to play it like an app (full screen on iPhone too).
 
 Difficulty (Easy / Medium / Hard) changes the computer's shooting, steals, blocks, reaction time and speed, and on Easy/Hard also helps or hinders your own shots and steals. Online matches always play on Medium.
+
+## Arcade cabinet mode
+Open the game with `?arcade` on the address, for example `https://talinbar87.github.io/downtown-dunk-89/?arcade` or `http://localhost:8080/index.html?arcade` from a local server (`#arcade` works too, for a page opened as a file). The page shows only the court, fills the screen, hides the mouse pointer and drops online play. Everything works with joysticks and buttons:
+
+- **Attract:** the computer plays itself behind "PRESS 1P OR 2P START" (free play).
+- **1P start:** pick your team (stick left/right, A to confirm), then the computer's team; stick up/down changes the difficulty. Player 2 can press start here to join.
+- **2P start:** both players pick a team and press A; the game starts when both are ready (always Medium).
+- **In game:** start pauses. Paused: A resumes, B quits to the attract screen.
+- **Game over:** the final score shows, start plays again with the same teams, otherwise it goes back to attract after 8 seconds. A select screen left alone for 60 seconds also goes back.
+
+Arcade keys (the MAME / I-PAC defaults that keyboard encoders send):
+
+| | Player 1 | Player 2 |
+|---|---|---|
+| Move | Arrows | R (up) F (down) D (left) G (right) |
+| A: shoot / jump | Left Ctrl | A |
+| B: pass / switch | Left Alt | S |
+| C: crossover / steal | Space | Q |
+| Start | 1 | 2 |
+| Coin (= start, free play) | 5 | 6 |
+| Pause | P / Esc | P / Esc |
+
+Gamepads work the same way in arcade mode (Start or Select = start for that player).
 
 ## Online
 One player clicks **Host a match** and sends the invite link (Copy link, Share, or WhatsApp) or the 4-character code. The other opens the link, which fills in the code, picks a team and clicks **Join**. The browsers connect directly (WebRTC); the public PeerJS service only introduces them.

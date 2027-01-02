@@ -143,6 +143,9 @@ function showGame(fromClick = false) {
   $('ovOver').hidden = true;
   $('ovPause').hidden = true;
   $('pause').hidden = mode !== 'local';
+  $('keysNow').textContent = duo
+    ? 'Player 1: WASD to move, F shoot (hold, let go at the top), G pass, H crossover / steal. Player 2: arrows to move, J shoot, K pass, L crossover / steal. P: pause.'
+    : 'Arrows or WASD: move. Space: shoot (hold, let go at the top). K: pass. L: crossover / steal. P: pause.';
   portraitOK = false;
   checkRotate();
   if (!coarse() && !ARC) $('cab').scrollIntoView({ block: 'start', behavior: 'smooth' });
@@ -220,11 +223,17 @@ function setupScreen(box) {
   });
   box.append(el('p', 'keyhint', 'ESC TO CANCEL'));
 }
+const padsOn = () => !!navigator.getGamepads && Array.from(navigator.getGamepads()).some((g) => g?.connected);
+/** Keyboard help on the arcade screens, left out once a gamepad / USB encoder is in use. */
+const keyboardHelp = (box, ...lines) => { if (!padsOn()) lines.forEach((t) => box.append(el('p', 'kbd', t))); };
+const KEYS_1P = '1P KEYS: ARROWS MOVE   J SHOOT   K PASS   L STEAL';
+const KEYS_2P = '2P KEYS: R F D G MOVE   A SHOOT   S PASS   Q STEAL';
 let arcKey = '';
 /** Attract and team-select screens over the court (built with textContent only). */
 function renderArcade() {
   if (!ARC) return;
-  const key = JSON.stringify([A.scr, A.n, A.phase, A.sel, A.cpu, A.diff, A.done, padSetup]);
+  document.body.classList.toggle('pads', padsOn());
+  const key = JSON.stringify([A.scr, A.n, A.phase, A.sel, A.cpu, A.diff, A.done, padSetup, padsOn()]);
   if (key === arcKey) return;
   arcKey = key;
   const box = $('ovArc');
@@ -236,6 +245,7 @@ function renderArcade() {
     box.classList.add('dim');
     box.append(el('h2', 'atitle', "DOWNTOWN DUNK '89"), el('p', 'blink', 'PRESS 1P OR 2P START'), el('p', 'free', 'FREE PLAY'),
       el('p', 'keyhint', 'BUTTON SETUP: HOLD ANY BUTTON 3 S'));
+    keyboardHelp(box, 'KEYBOARD: ENTER = 1 PLAYER   2 = 2 PLAYERS');
   } else if (A.scr === 'select') {
     box.classList.add('solid');
     const row = (label, t, state, cls) => {
@@ -249,9 +259,11 @@ function renderArcade() {
       box.append(row('CPU', A.cpu, A.phase === 'cpu' ? 'PICK' : '', A.phase === 'cpu' ? 'on' : 'off'));
       box.append(el('p', 'diff', `▲▼ DIFFICULTY: ${A.diff.toUpperCase()}`));
       box.append(el('p', 'keyhint', '◀ ▶ TEAM   A: OK   B: BACK'), el('p', 'join', '2P: PRESS START TO JOIN'));
+      keyboardHelp(box, 'ENTER = OK', KEYS_1P);
     } else {
       for (const p of [0, 1]) box.append(row(`${p + 1}P`, A.sel[p], A.done[p] ? 'READY' : 'PICK', A.done[p] ? '' : 'on'));
       box.append(el('p', 'keyhint', '◀ ▶ TEAM   A: READY   B: CHANGE'));
+      keyboardHelp(box, KEYS_1P, KEYS_2P);
     }
   } else {
     box.hidden = true;
@@ -428,6 +440,24 @@ const inp = createInput({
   },
   onMenu: (p, ev) => { if (ARC && A.scr !== 'game') arcadeDo(arcadeInput(A, p, ev)); },
 });
+
+if (ARC) {
+  // On a regular computer: a click works like 1P start on every screen except during play.
+  $('cab').addEventListener('click', () => {
+    if (A.scr === 'game' || inp.inSetup()) return;
+    if (A.scr === 'attract') goFull();
+    arcadeDo(arcadeInput(A, 0, 'start'));
+  });
+  // The pointer shows while the mouse moves and hides again after 2 seconds.
+  let hideT = 0;
+  addEventListener('mousemove', () => {
+    document.body.classList.add('mouse');
+    clearTimeout(hideT);
+    hideT = window.setTimeout(() => document.body.classList.remove('mouse'), 2000);
+  });
+  addEventListener('gamepadconnected', renderArcade);
+  addEventListener('gamepaddisconnected', renderArcade);
+}
 
 // ---------- menu UI ----------
 function teamChips(el, get, set) {

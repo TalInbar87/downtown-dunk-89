@@ -81,11 +81,11 @@
       <canvas id="cv" width="960" height="540" aria-label="Basketball court"></canvas>
       <div id="ovArc" class="arcov" hidden aria-live="polite"></div>
       <div class="ov" id="ovPause" hidden>
-        <h2>Paused</h2><p id="pauseP"></p><p class="arcHint">A: RESUME &nbsp; B: QUIT</p>
+        <h2>Paused</h2><p id="pauseP"></p><p class="arcHint">A: RESUME &nbsp; B: QUIT<span class="kb"><br>KEYBOARD: ENTER RESUMES, K QUITS</span></p>
         <div class="row"><button type="button" class="go" id="resume">Resume</button><button type="button" id="menuPause">Quit to menu</button></div>
       </div>
       <div class="ov" id="ovOver" hidden>
-        <h2 id="fin">Final</h2><p id="finP"></p><p class="arcHint">START: PLAY AGAIN</p>
+        <h2 id="fin">Final</h2><p id="finP"></p><p class="arcHint">START: PLAY AGAIN<span class="kb"> (ENTER)</span></p>
         <div class="row"><button type="button" class="go" id="again">Play again</button><button type="button" id="menuOver">Menu</button></div>
       </div>
     </div>
@@ -97,7 +97,7 @@
       <button type="button" id="portraitB">Play upright anyway</button>
     </div>
     <div class="bar">
-      <small>Hold A to jump, let go at the top for the best shot. Up close it's a dunk.</small>
+      <small id="keysNow"></small>
       <div class="row"><button type="button" id="mute" aria-pressed="false">Sound on</button><button type="button" id="fsB" hidden>Full screen</button><button type="button" id="pause" hidden>Pause</button><button type="button" id="menuB">Menu</button></div>
     </div>
     <div id="touch">

@@ -51,4 +51,8 @@ Open items:
 - Owner's hardware: Raspberry Pi 4 (4 GB) + SANWA-style DIY kit with two USB zero-delay encoders. So pads claim P1/P2 by who presses first (not connection order), the stick is read from axes 0/1, and arcade mode has a button setup screen (hold a button 3 s or F2) saved per pad id.
 - Open: gamepads (USB zero-delay encoders) only unit tested and simulated in the browser, not tried on hardware. The I-PAC keys were tested with synthetic key events in the browser pane, not a real encoder. Not yet tried on a Raspberry Pi.
 
+## 2027-01-02: arcade mode on a regular computer
+- `?arcade` was unusable without knowing the cabinet keys. Added Enter / click = 1P start, J/K/L for player 1, on-screen key help (hidden once a gamepad connects), and a pointer that shows while the mouse moves. The normal site now lists the keys under the court.
+- Open: the offline worker could not be installed on the live site in Claude's built-in browser (works on a local server); check on a real phone or browser.
+
 Migrations not yet run: none (no database).

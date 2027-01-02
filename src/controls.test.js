@@ -279,3 +279,16 @@ describe('player slots (who is P1 / P2)', () => {
     expect(claimSlot(slots, 5)).toBe(0);
   });
 });
+
+describe('arcade mode on a regular computer', () => {
+  const L = LAYOUTS.arcade;
+  it('Enter is player 1 start', () => {
+    expect(keyAction(L, 'Enter')).toEqual({ p: 0, sys: 'start' });
+    expect(keyAction(L, 'NumpadEnter')).toEqual({ p: 0, sys: 'start' });
+  });
+  it('J / K / L are player 1 A / B / C, so nobody needs Ctrl + arrows (a system shortcut on a Mac)', () => {
+    expect(keyAction(L, 'KeyJ')).toEqual({ p: 0, btn: 'a' });
+    expect(keyAction(L, 'KeyK')).toEqual({ p: 0, btn: 'b' });
+    expect(keyAction(L, 'KeyL')).toEqual({ p: 0, btn: 'c' });
+  });
+});

@@ -128,8 +128,10 @@ body.touch.play .ov .row{justify-content:center}
 
 /* ---------- arcade cabinet mode (?arcade): court only, fills the screen, no mouse ---------- */
 .arcHint{display:none}
-body.arcade{overflow:hidden;background:#000;cursor:none}
-body.arcade *{cursor:none!important}
+body.arcade{overflow:hidden;background:#000}
+body.arcade:not(.mouse),body.arcade:not(.mouse) *{cursor:none!important}
+body.pads .kb{display:none}
+.arcov .kbd{color:var(--tl);white-space:pre-wrap}
 body.arcade header,body.arcade #setup,body.arcade .help,body.arcade footer,body.arcade .bar,body.arcade #touch,
 body.arcade .rotate,body.arcade #ovRotate,body.arcade .ov .row{display:none!important}
 body.arcade .arcHint{display:block;font:min(1.8vw,3vh)/1.4 "Press Start 2P",monospace;color:var(--yl)}

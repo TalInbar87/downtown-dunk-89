@@ -63,6 +63,8 @@ Arcade keys (the MAME / I-PAC defaults that keyboard encoders send):
 | Coin (= start, free play) | 5 | 6 |
 | Pause | P / Esc | P / Esc |
 
+On a regular computer, Enter also works as 1P start (and confirms, pauses and resumes) and J / K / L as player 1's A / B / C; a mouse click works as start on the menus. The keys are shown on screen until a gamepad is connected.
+
 Gamepads work the same way in arcade mode (Start or Select = start for that player). F2 opens the gamepad button setup.
 
 ## Online

@@ -31,6 +31,9 @@ export const LAYOUTS = {
     KeyA: bt(1, 'a'), KeyS: bt(1, 'b'), KeyQ: bt(1, 'c'),
     Digit1: { p: 0, sys: 'start' }, Digit2: { p: 1, sys: 'start' },
     Digit5: { p: 0, sys: 'start' }, Digit6: { p: 1, sys: 'start' }, // coin = start (free play)
+    // Regular computer keyboard: Enter starts, J/K/L = A/B/C (Ctrl + arrows is a system shortcut on a Mac).
+    Enter: { p: 0, sys: 'start' }, NumpadEnter: { p: 0, sys: 'start' },
+    KeyJ: bt(0, 'a'), KeyK: bt(0, 'b'), KeyL: bt(0, 'c'),
     KeyP: PAUSE, Escape: PAUSE,
     F2: { sys: 'setup' }, // gamepad button setup
   },
